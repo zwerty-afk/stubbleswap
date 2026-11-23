@@ -143,7 +143,7 @@ export function Workspace({initial,showAssistant,assistantReady,demo}:{initial:W
     <div className="row-actions"><button className="button button-white small" onClick={()=>void refresh(true)}><RefreshCw size={15}/>{t("Refresh","रीफ़्रेश करें","ਰੀਫ੍ਰੈਸ਼ ਕਰੋ")}</button><button className="button button-white small" disabled={busy} onClick={()=>void signout()}><LogOut size={15}/>{t("Sign out","साइन आउट","ਸਾਈਨ ਆਊਟ")}</button></div></div>
     <div className="workspace-grid"><aside className="workspace-nav"><nav aria-label="Workspace">{tabs.map(({key,title,Icon})=><button key={key} className={tab===key?"selected":""} aria-current={tab===key?"page":undefined} onClick={()=>go(key)}><Icon size={18}/>{title}</button>)}</nav><div className="workspace-tools"><Link href="/calculator"><Calculator size={17}/>{t("Earnings calculator","कमाई का हिसाब","ਕਮਾਈ ਕੈਲਕੂਲੇਟਰ")}</Link><Link href="/intelligence"><MapPinned size={17}/>{t("Live map","लाइव नक्शा","ਲਾਈਵ ਨਕਸ਼ਾ")}</Link></div></aside>
     <div className="workspace-content">
-    {demo&&<p className="muted">Demo workspace. Sample records and test payments are stored locally.</p>}
+    {demo&&<p className="muted">Demo workspace with sample records and test payments. Hosted demo changes may reset when the server restarts.</p>}
     {notice&&<p className="success global-message" role="status">{notice}</p>}{error&&<p className="alert global-message" role="alert">{error}</p>}
     {tab==="overview"&&<><div className="workspace-stats">
       {(role==="farmer"?[

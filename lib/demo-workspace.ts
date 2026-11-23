@@ -1,4 +1,4 @@
-import { readFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
@@ -12,6 +12,7 @@ type Member=WorkspaceData["member"];
 let opening:Promise<PGlite>|undefined;
 
 async function open(){
+  await mkdir(demoDataDirectory(),{recursive:true});
   const pg=await PGlite.create(join(demoDataDirectory(),"workspace"),{extensions:{postgis}});
   try {
     await pg.exec(`
@@ -49,6 +50,7 @@ async function open(){
     }
     return pg;
   }catch(error){
+    console.error("Demo workspace initialization failed",error);
     await pg.close();
     throw error;
   }

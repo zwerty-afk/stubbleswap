@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {"/*": ["./supabase/migrations/**/*.sql", "./node_modules/@electric-sql/pglite*/**/*"]},
   serverExternalPackages: ["@electric-sql/pglite","@electric-sql/pglite-postgis"],
   async headers() {
     return [{ source: "/:path*", headers: [

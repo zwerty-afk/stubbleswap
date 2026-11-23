@@ -16,7 +16,7 @@ export function SignIn({initialRole,confirmationFailed,showAssistant,allowDemo}:
     event.preventDefault();setError("");setSuccess(false);setBusy(true);
     const values=Object.fromEntries(new FormData(event.currentTarget));
     try {
-      const result=await post<{signedIn:boolean;demo?:boolean}>("/api/auth/"+(register?"register":"signin"),register?{...values,role,assistant:showAssistant,demo}:{...values,demo});
+      const result=await post<{signedIn:boolean;demo?:boolean}>("/api/auth/"+(register?"register":"signin"),register?{...values,role,assistant:showAssistant,demo}:{...values,role,demo});
       if(result.signedIn) window.location.assign(showAssistant?"/workspace?assistant=1":"/workspace");
       else setSuccess(true);
     } catch(error) {setError((error as Error).message);}
@@ -26,8 +26,8 @@ export function SignIn({initialRole,confirmationFailed,showAssistant,allowDemo}:
   <section className="panel padded">
     <div className="tab-row" aria-label={t("Account action","खाता विकल्प","ਖਾਤਾ ਚੋਣ")}><button type="button" aria-pressed={!register} onClick={()=>{setRegister(false);setError("");setSuccess(false);}}>{t("Sign in","साइन इन","ਸਾਈਨ ਇਨ")}</button><button type="button" aria-pressed={register} onClick={()=>{setRegister(true);setError("");setSuccess(false);}}>{t("Create an account","खाता बनाएँ","ਖਾਤਾ ਬਣਾਓ")}</button></div>
     <form className="form-stack" onSubmit={submit}>
-      {allowDemo&&<div><label className="checkbox-row"><input type="checkbox" checked={demo} onChange={event=>{setDemo(event.target.checked);if(!event.target.checked&&role==="admin")setRole("farmer");setError("");setSuccess(false);}}/> Use a demo account</label>{demo&&<p className="muted">Use any valid-looking email and a made-up password. No confirmation email is sent.</p>}</div>}
-      {register&&<><label>{t("Your name or business","आपका नाम या व्यवसाय","ਤੁਹਾਡਾ ਨਾਮ ਜਾਂ ਕਾਰੋਬਾਰ")}<input name="name" required minLength={2} maxLength={100} autoComplete="name"/></label>
+      {allowDemo&&<div><label className="checkbox-row"><input type="checkbox" checked={demo} onChange={event=>{setDemo(event.target.checked);if(!event.target.checked&&role==="admin")setRole("farmer");setError("");setSuccess(false);}}/> Use a demo account</label>{demo&&<p className="muted">Choose a role and use any valid-looking email and a made-up password. Sample data is isolated from real accounts. Hosted demo changes may reset.</p>}</div>}
+      {(register||demo)&&<><label>{t("Your name or business","आपका नाम या व्यवसाय","ਤੁਹਾਡਾ ਨਾਮ ਜਾਂ ਕਾਰੋਬਾਰ")}<input name="name" required minLength={2} maxLength={100} autoComplete="name"/></label>
       <label>{t("I am joining as","मैं जुड़ रहा हूँ","ਮੈਂ ਸ਼ਾਮਲ ਹੋ ਰਿਹਾ ਹਾਂ")}<select value={role} onChange={e=>setRole(e.target.value)}><option value="farmer">{t("Farmer","किसान","ਕਿਸਾਨ")}</option><option value="buyer">{t("Buyer","खरीदार","ਖਰੀਦਦਾਰ")}</option><option value="logistics">{t("Transport provider","परिवहन प्रदाता","ਆਵਾਜਾਈ ਸੇਵਾ")}</option>{demo&&<option value="admin">Demo administrator</option>}</select></label></>}
       <label>{t("Email address","ईमेल पता","ਈਮੇਲ ਪਤਾ")}<input type="email" name="email" required maxLength={254} autoComplete="email"/></label>
       <label>{t("Password","पासवर्ड","ਪਾਸਵਰਡ")}<input type="password" name="password" required minLength={register&&!demo?8:undefined} maxLength={128} autoComplete={register?"new-password":"current-password"}/></label>

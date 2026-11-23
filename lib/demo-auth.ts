@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -13,11 +13,12 @@ const derive=promisify(scrypt);
 let database:DatabaseSync|undefined;
 
 export async function demoEnabled(){
-  if(process.env.STUBBLE_DEMO_AUTH!=="1" || process.env.VERCEL) return false;
+  if(process.env.STUBBLE_DEMO_AUTH!=="1") return false;
+  if(process.env.VERCEL)return Boolean(process.env.DEMO_SESSION_SECRET);
   return /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test((await headers()).get("host") ?? "");
 }
 
-export function demoDataDirectory(){return process.env.STUBBLE_DEMO_DATA_DIR||join(process.cwd(),".demo-auth");}
+export function demoDataDirectory(){return process.env.STUBBLE_DEMO_DATA_DIR||(process.env.VERCEL?"/tmp/stubbleswap-demo":join(process.cwd(),".demo-auth"));}
 
 function store(){
   if(database)return database;
@@ -44,6 +45,14 @@ async function passwordHash(password:string,salt:string){return (await derive(pa
 
 export async function demoSignIn(input:{email:string;password:string;name?:string;role?:string},register:boolean){
   if(!await demoEnabled())throw new ProviderError("Demo accounts are available in the local preview.",403);
+  if(process.env.VERCEL){
+    const role=input.role ?? "farmer";
+    if(!["farmer","buyer","logistics","admin"].includes(role))throw new ProviderError("Choose a demo role.",400);
+    const payload=Buffer.from(JSON.stringify({id:randomUUID(),name:input.name||"Demo visitor",role,expires:Date.now()+day*1000})).toString("base64url");
+    const signature=createHmac("sha256",process.env.DEMO_SESSION_SECRET!).update(payload).digest("base64url");
+    (await cookies()).set(cookieName,payload+"."+signature,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:day});
+    return;
+  }
   const email=input.email.toLowerCase();
   const db=store();
   if(register){
@@ -68,6 +77,17 @@ export async function demoAccount(){
   if(!await demoEnabled())return null;
   const token=(await cookies()).get(cookieName)?.value;
   if(!token)return null;
+  if(process.env.VERCEL){
+    try{
+      const [payload,signature]=token.split(".");
+      const expected=createHmac("sha256",process.env.DEMO_SESSION_SECRET!).update(payload).digest();
+      const actual=Buffer.from(signature,"base64url");
+      if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;
+      const value=JSON.parse(Buffer.from(payload,"base64url").toString());
+      if(value.expires<Date.now()||!["farmer","buyer","logistics","admin"].includes(value.role))return null;
+      return {id:String(value.id),name:String(value.name),role:value.role as Role};
+    }catch{return null;}
+  }
   const account=store().prepare("SELECT a.email, a.name, a.role FROM sessions s JOIN accounts a ON a.email=s.email WHERE s.token_hash=? AND s.expires>?")
     .get(digest(token),Math.floor(Date.now()/1000));
   if(!account)return null;
@@ -81,7 +101,7 @@ export async function demoSignOut(){
   const jar=await cookies();
   const token=jar.get(cookieName)?.value;
   if(!token)return false;
-  store().prepare("DELETE FROM sessions WHERE token_hash = ?").run(digest(token));
+  if(!process.env.VERCEL)store().prepare("DELETE FROM sessions WHERE token_hash = ?").run(digest(token));
   jar.delete(cookieName);
   return true;
 }

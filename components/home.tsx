@@ -34,7 +34,8 @@ export function Home() {
     </section>
     <section className="container section innovation-showcase">
       <div className="section-eyebrow">Innovation lab</div>
-      <h2>Two ways to protect a residue sale</h2>
+      <h2>Protect the value of every residue sale</h2>
+      <article className="panel padded"><h3>Weather-aware collection priority</h3><p className="muted">Combine a live rain forecast, stack moisture, storage age and truck capacity. See which lots to collect first, why they take priority and what remains uncollected.</p><Link className="button button-dark" href="/innovations#collection-priority">Build a collection plan</Link></article>
       <div className="innovation-inputs">
         <article className="panel padded"><h3>Pickup Rescue Drill</h3><p className="muted">See how a cancelled truckload can be split across backup buyers before the collection window closes. Compare tonnes rescued and estimated net earnings.</p><Link className="button button-white" href="/innovations#pickup-rescue">Try the rescue drill</Link></article>
         <article className="panel padded"><h3>Blind Weigh-In</h3><p className="muted">Lock independent farmer and buyer readings before revealing them together. Spot dry-weight discrepancies and download a receipt containing both commitments.</p><Link className="button button-white" href="/innovations#blind-weigh-in">Try the blind weigh-in</Link></article>

@@ -1,6 +1,7 @@
 "use client";
 import {useState,type FormEvent} from "react";
 import {Truck,ShieldCheck} from "lucide-react";
+import {DispatchPlanner} from "./dispatch-planner";
 import {rupees} from "./net";
 
 const tonnes=(amount:number)=>amount.toLocaleString("en-IN",{maximumFractionDigits:2})+" t";
@@ -114,7 +115,7 @@ function PickupRescue(){
 
 export function Innovations(){
   return <div className="container page-space">
-    <div className="page-heading"><div><div className="section-eyebrow">StubbleSwap innovation lab</div><h1>Try two ways to protect a residue sale</h1><p>Test a pickup cancellation and compare a disputed delivery weight. Both demos work without an account.</p></div></div>
-    <div className="innovation-stack"><PickupRescue/><BlindWeighIn/></div>
+    <div className="page-heading"><div><div className="section-eyebrow">StubbleSwap innovation lab</div><h1>Plan collection and protect a residue sale</h1><p>Prioritise stored lots using a live forecast, test a pickup cancellation and compare disputed measurements.</p></div></div>
+    <div className="innovation-stack"><DispatchPlanner/><PickupRescue/><BlindWeighIn/></div>
   </div>;
 }

@@ -2,7 +2,7 @@
 
 StubbleSwap helps farmers across India list crop residue, compare offers, follow pickups and receive a certificate after delivery evidence is reviewed.
 
-The Next.js application has English, Hindi and Punjabi public entry points and core farmer controls. Suppliers, buyers, transport providers and administrators work in separate Supabase-backed views. The app begins with empty accounts and registers only real workspace activity. The only fixture records are created in memory during automated tests.
+The Next.js application has English, Hindi and Punjabi public entry points and core farmer controls. Suppliers, buyers, transport providers and administrators work in separate Supabase-backed views. Real accounts start with empty workspaces. Optional demo accounts use an isolated database with sample records.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ The public calculator works without credentials. MapTiler supplies nationwide lo
 
 ## Demo login
 
-Set `STUBBLE_DEMO_AUTH=1` and run the preview on loopback to create or log in with a demo account using a made-up email and password. Demo accounts open the same role-specific workspace as hosted accounts. Local account data and a PostgreSQL database using the hosted migrations live in `.demo-auth/`. Use separate demo farmer, buyer, transport provider and administrator accounts to exercise workflows across roles. Demo payments are simulated. Each account receives a sample transaction set on first workspace access, with an open offer, upcoming pickup and completed collection. The records stay in the local database and persist across sign-ins. Hosted account login uses Supabase.
+Enable demos with `STUBBLE_DEMO_AUTH=1`. On Vercel, also set `DEMO_SESSION_SECRET` to a random server secret. Select **Use a demo account** and choose a role on the sign-in page. Demo records and payments are isolated from real accounts. Local demo records persist in `.demo-auth/`. Hosted demo records can reset when the server restarts.
 
 ## Supabase setup
 
@@ -35,7 +35,13 @@ The profile trigger creates profiles for accounts registered after migration. Th
 
 ## AI assistant
 
-Select **AI assistant** in the header and log in. Set `GEMINI_API_KEY` in `.env.local` and restart the app to enable answers. The default model is Gemini 3.5 Flash-Lite. The assistant sends the question, selected language, role and aggregate workspace counts to Gemini. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
+Select **AI assistant** in the header and log in. Set `GEMINI_API_KEY` in `.env.local` and restart the app to enable answers. The default model is Gemini 3.5 Flash-Lite. The assistant uses selected records from the signed-in workspace and available rain forecast context. It answers in English, Hindi or Punjabi. The app supplies these records at request time. No custom model is trained. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
+
+## Voice fill and priority procurement
+
+In the farmer workspace, choose **Fill by speaking** on a field or residue form. Sarvam transcribes the recording, then Gemini suggests form values. Review the fields and select the location before saving.
+
+In the buyer workspace, choose a procurement requirement and select **Check live conditions**. Sort compatible lots by storage urgency, nearby thermal detections or distance. The card shows sources and available observation times. Thermal detections are regional context.
 
 ## Environment variables
 
@@ -45,7 +51,8 @@ Select **AI assistant** in the header and log in. Set `GEMINI_API_KEY` in `.env.
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project and publishable client key |
 | `NEXT_PUBLIC_MAPTILER_KEY` | Browser satellite tiles and server-side place search |
 | `NASA_FIRMS_MAP_KEY` | NOAA-20 VIIRS near-real-time thermal detections with a NOAA-21 fallback and a labelled two-day window when today’s products are empty |
-| `WEATHER_API_KEY` | OpenWeather current conditions |
+| `WEATHER_API_KEY` | OpenWeather current conditions and rain forecasts |
+| `SARVAM_API_KEY` | Server-side Sarvam speech transcription for voice fill |
 | `ROUTING_BASE_URL` | An HTTPS OSRM instance with India road coverage, including any base path |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Server-side Google AI Studio API key and optional Gemini model override |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Test Mode checkout and signed webhooks |
@@ -53,7 +60,7 @@ Select **AI assistant** in the header and log in. Set `GEMINI_API_KEY` in `.env.
 | `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` | Reserved for future authenticated raster processing. Public catalogue search does not use them |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET` | Reserved for a future background delivery pipeline. Auth email can be configured via Supabase SMTP now |
 
-Set server secrets exclusively in your local ignore-listed environment file or your deployment’s secret settings. Replace any private keys pasted into chat before deploying. Restrict the MapTiler browser key to the domains that will serve the app.
+Set server secrets exclusively in your local ignore-listed environment file or your deployment’s secret settings. Restrict the MapTiler browser key to the domains that will serve the app.
 
 ## Deploy on Vercel
 

@@ -38,7 +38,7 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {
       if(member.role!=="buyer")throw new ProviderError("This view is available to buyers.",403);
       const current=demo?await demoWorkspace(demo):await workspace(hosted!.client,member.id);
       const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-      const requirement=current.records.requirements.find(row=>row.id===input.data.requirementId&&String(row.deadline).slice(0,10)>=today);
+      const requirement=current.records.requirements.find(row=>row.id===input.data.requirementId&&(row.deadline instanceof Date?row.deadline.toISOString():String(row.deadline)).slice(0,10)>=today);
       if(!requirement)throw new ProviderError("This requirement is no longer available.",404);
       const {buyerPriority}=await import("@/lib/buyer-priority");
       return Response.json({signals:await buyerPriority(requirement,current.records.supply)},{headers:{"Cache-Control":"private, no-store"}});

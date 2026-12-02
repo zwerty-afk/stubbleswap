@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { applicationOrigin, db, sameOrigin } from "@/lib/supabase";
-import { demoSignIn, demoSignOut } from "@/lib/demo-auth";
+import { demoSignIn, demoSignOut, startDemo } from "@/lib/demo-auth";
 import { failure, ProviderError } from "@/lib/provider";
 
 const account = z.object({email:z.email(),password:z.string().min(1).max(128),name:z.string().trim().min(2).max(100).optional(),role:z.enum(["farmer","buyer","logistics","admin"]).optional(),assistant:z.boolean().optional(),demo:z.boolean().optional()});
@@ -14,6 +14,12 @@ export async function POST(req: Request, ctx: {params: Promise<{action:string}>}
       const {error} = await client.auth.signOut({scope:"local"});
       if (error) throw new ProviderError("Could not sign out. Please retry.", 502);
       return Response.json({ok:true});
+    }
+    if(action==="demo"){
+      const input=z.object({role:z.enum(["farmer","buyer","logistics","admin"])}).safeParse(await req.json().catch(()=>null));
+      if(!input.success)throw new ProviderError("Choose a demo role.",400);
+      await startDemo(input.data.role);
+      return Response.json({signedIn:true,demo:true},{headers:{"Cache-Control":"no-store"}});
     }
     const input = account.safeParse(await req.json().catch(() => ({})));
     if (!input.success) throw new ProviderError("Enter a valid email and password.",400);

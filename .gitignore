@@ -11,3 +11,9 @@ test-results/
 supabase/.temp/
 supabase/.branches/
 .demo-auth/
+
+# Android builds and local signing keys
+mobile/android/build/
+*.apk
+*.idsig
+*.keystore

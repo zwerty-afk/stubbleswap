@@ -15,7 +15,7 @@ The public calculator works without credentials. MapTiler supplies nationwide lo
 
 ## Demo login
 
-Enable demos with `STUBBLE_DEMO_AUTH=1`. On Vercel, also set `DEMO_SESSION_SECRET` to a random server secret. Select **Use a demo account** and choose a role on the sign-in page. Demo records and payments are isolated from real accounts. Local demo records persist in `.demo-auth/`. Hosted demo records can reset when the server restarts.
+Enable demos with `STUBBLE_DEMO_AUTH=1`. On Vercel, also set `DEMO_SESSION_SECRET` to a random server secret. Choose a role under **Try a demo** on the sign-in or account creation screen. The workspace opens without an email or password. Demo records and payments are isolated from real accounts. Local demo records persist in `.demo-auth/`. Hosted demo records can reset when the server restarts.
 
 ## Supabase setup
 

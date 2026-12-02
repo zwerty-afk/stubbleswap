@@ -73,6 +73,16 @@ export async function demoSignIn(input:{email:string;password:string;name?:strin
   (await cookies()).set(cookieName,token,{httpOnly:true,sameSite:"strict",path:"/",maxAge:day});
 }
 
+// Each quick demo gets its own temporary identity in the isolated demo database.
+export async function startDemo(role:Role){
+  await demoSignIn({
+    email: `demo-${randomUUID()}@example.invalid`,
+    password: randomBytes(32).toString("base64url"),
+    name: "Demo visitor",
+    role,
+  },true);
+}
+
 export async function demoAccount(){
   if(!await demoEnabled())return null;
   const token=(await cookies()).get(cookieName)?.value;

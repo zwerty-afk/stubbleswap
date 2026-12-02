@@ -6,6 +6,7 @@ import {createBrowserClient} from "@supabase/ssr";
 import {BadgeCheck,Bell,Calculator,ClipboardList,HandCoins,LayoutGrid,LogOut,MapPinned,MessageCircle,Package,RefreshCw,Sprout,Truck,Wheat} from "lucide-react";
 import type {Row,WorkspaceData} from "@/lib/workspace";
 import {ActionForm,CropInput,NumberInput,Select,Text} from "./workspace-forms";
+import {Saathi} from "./saathi";
 import {LotClock} from "./lot-clock";
 import {Payments} from "./payment";
 import {BuyerMatches,FarmerMatches} from "./market";
@@ -84,11 +85,10 @@ export function Workspace({initial,showAssistant,assistantReady,demo}:{initial:W
   const [data,setData]=useState(initial);
   const [tab,setTab]=useState(showAssistant?"help":"overview");
   const [notice,setNotice]=useState(""),[error,setError]=useState("");
-  const [answer,setAnswer]=useState("");
   const [busy,setBusy]=useState(false);
   const refreshing=useRef(false);
   const version=useRef(0);
-  const {lang,t}=useLanguage();
+  const {t}=useLanguage();
   const {member,records}=data;
   const {role}=member;
   const refresh=useCallback(async(force=false)=>{
@@ -139,13 +139,19 @@ export function Workspace({initial,showAssistant,assistantReady,demo}:{initial:W
   const openOffers=bids.filter(row=>row.state==="open"&&Date.parse(String(row.expires_at))>Date.now());
   const activePickups=collections.filter(row=>row.state!=="delivered"&&row.state!=="declined");
   const roleName=role==="farmer"?t("Farmer workspace","किसान कार्यक्षेत्र","ਕਿਸਾਨ ਕਾਰਜ ਖੇਤਰ"):role==="buyer"?"Buyer workspace":role==="logistics"?"Transport workspace":"Administration";
-  return <div className="container page-space workspace"><div className="page-heading"><div><div className="section-eyebrow"><Sprout size={17}/> {roleName}</div><h1>{t("Hello","नमस्ते","ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ")}, {member.name}</h1><p>{t("Manage your StubbleSwap activity here.","StubbleSwap की गतिविधि यहाँ देखें।","ਆਪਣੀ StubbleSwap ਗਤੀਵਿਧੀ ਇੱਥੇ ਵੇਖੋ।")}</p></div>
+  return <div className="container page-space workspace" data-role={role}><div className="page-heading"><div><div className="section-eyebrow"><Sprout size={17}/> {roleName}</div><h1>{t("Hello","नमस्ते","ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ")}, {member.name}</h1><p>{t("Manage your StubbleSwap activity here.","StubbleSwap की गतिविधि यहाँ देखें।","ਆਪਣੀ StubbleSwap ਗਤੀਵਿਧੀ ਇੱਥੇ ਵੇਖੋ।")}</p></div>
     <div className="row-actions"><button className="button button-white small" onClick={()=>void refresh(true)}><RefreshCw size={15}/>{t("Refresh","रीफ़्रेश करें","ਰੀਫ੍ਰੈਸ਼ ਕਰੋ")}</button><button className="button button-white small" disabled={busy} onClick={()=>void signout()}><LogOut size={15}/>{t("Sign out","साइन आउट","ਸਾਈਨ ਆਊਟ")}</button></div></div>
     <div className="workspace-grid"><aside className="workspace-nav"><nav aria-label="Workspace">{tabs.map(({key,title,Icon})=><button key={key} className={tab===key?"selected":""} aria-current={tab===key?"page":undefined} onClick={()=>go(key)}><Icon size={18}/>{title}</button>)}</nav><div className="workspace-tools"><Link href="/calculator"><Calculator size={17}/>{t("Earnings calculator","कमाई का हिसाब","ਕਮਾਈ ਕੈਲਕੂਲੇਟਰ")}</Link><Link href="/intelligence"><MapPinned size={17}/>{t("Live map","लाइव नक्शा","ਲਾਈਵ ਨਕਸ਼ਾ")}</Link></div></aside>
     <div className="workspace-content">
     {demo&&<p className="muted">Demo workspace with sample records and test payments. Hosted demo changes may reset when the server restarts.</p>}
     {notice&&<p className="success global-message" role="status">{notice}</p>}{error&&<p className="alert global-message" role="alert">{error}</p>}
-    {tab==="overview"&&<><div className="workspace-stats">
+    {tab==="overview"&&<><div className="panel padded today-panel">
+      <h2>{t("What needs attention","किस पर ध्यान दें","ਕਿਸ ਵੱਲ ਧਿਆਨ ਦਿਓ")}</h2>
+      <div className="row-actions">{role==="farmer"&&<button className="button button-dark" onClick={()=>go("fields")}>{t("Sell crop residue","फसल अवशेष बेचें","ਫ਼ਸਲ ਦੀ ਰਹਿੰਦ-ਖੂੰਹਦ ਵੇਚੋ")}</button>}
+      {role==="buyer"&&<button className="button button-dark" onClick={()=>go("market")}>{t("Find priority supply","प्राथमिकता वाली आपूर्ति देखें","ਤਰਜੀਹ ਵਾਲੀ ਸਪਲਾਈ ਵੇਖੋ")}</button>}
+      {role==="logistics"&&<button className="button button-dark" onClick={()=>go("collections")}>{t("Review pickups","उठान देखें","ਚੁਕਾਈ ਵੇਖੋ")}</button>}
+      <button className="button button-white" onClick={()=>go("help")}><MessageCircle size={18}/>{t("Ask Saathi","साथी से पूछें","ਸਾਥੀ ਨੂੰ ਪੁੱਛੋ")}</button></div>
+    </div><div className="workspace-stats">
       {(role==="farmer"?[
         {label:t("My fields","मेरे खेत","ਮੇਰੇ ਖੇਤ"),count:fields.length,key:"fields",Icon:Wheat},
         {label:t("Open offers","खुले प्रस्ताव","ਖੁੱਲ੍ਹੀਆਂ ਪੇਸ਼ਕਸ਼ਾਂ"),count:openOffers.length,key:"offers",Icon:HandCoins},
@@ -173,7 +179,7 @@ export function Workspace({initial,showAssistant,assistantReady,demo}:{initial:W
     {tab==="vehicles"&&role==="logistics"&&<section className="panel padded"><h2>Register a vehicle</h2><ActionForm action="vehicles" submit="Save vehicle" onSave={saved}><Text name="registration" label="Vehicle registration" min={2} max={32}/><NumberInput name="capacity" label="Capacity (tonnes)" max={100}/><Text name="service_area" label="Cities or districts served" min={2} max={240}/></ActionForm><Records rows={vehicles} none="Registered vehicles will appear here.">{row=><><strong>{String(row.registration)} · {String(row.capacity)} t</strong><p>{String(row.service_area)}</p></>}</Records></section>}
     {tab==="audit"&&role==="admin"&&<><section className="panel padded"><h2>Recent audit activity</h2><Records rows={list(records,"audit_log")} none="No audited events are recorded.">{row=><><strong>{state(row.action)} · {short(row.subject)}</strong><p>{stamp(String(row.created_at))} IST · member {short(row.actor)}</p></>}</Records></section><section className="panel padded"><h2>Recent members</h2><Records rows={list(records,"profiles")} none="No profiles found.">{row=><div className="record-title"><strong>{String(row.name)}</strong><span className="pill">{String(row.role)}</span></div>}</Records></section></>}
     {tab==="notifications"&&<section className="panel padded"><h2>{t("Notifications","सूचनाएँ","ਸੂਚਨਾਵਾਂ")}</h2>{unread>0&&<ActionForm action="read-notifications" submit={t("Mark all as read","सभी को पढ़ा चिह्नित करें","ਸਭ ਨੂੰ ਪੜ੍ਹਿਆ ਨਿਸ਼ਾਨ ਲਾਓ")} onSave={saved} small/>}<Records rows={notifications} none={t("You’re all caught up.","कोई नई सूचना नहीं है।","ਕੋਈ ਨਵੀਂ ਸੂਚਨਾ ਨਹੀਂ ਹੈ।")}>{row=>{const category=String(row.category);const labels:Record<string,string>={offer:t("Offer","प्रस्ताव","ਪੇਸ਼ਕਸ਼"),agreement:t("Agreement","अनुबंध","ਇਕਰਾਰ"),pickup:t("Pickup","उठान","ਚੁਕਾਈ"),certificate:t("Certificate","प्रमाणपत्र","ਸਰਟੀਫਿਕੇਟ")};return <><div className="record-title"><strong>{labels[category]}</strong><Status value={row.status}/></div><p>{stamp(String(row.created_at))} IST</p></>;}}</Records></section>}
-    {tab==="help"&&<section className="panel padded"><h2>{t("AI assistant","एआई सहायक","ਏਆਈ ਸਹਾਇਕ")}</h2><p className="muted">{t("Ask about residue, offers, pickup or certificates.","अवशेष, भाव, उठान या प्रमाणपत्र के बारे में पूछें।","ਰਹਿੰਦ-ਖੂੰਹਦ, ਪੇਸ਼ਕਸ਼ਾਂ, ਚੁਕਾਈ ਜਾਂ ਸਰਟੀਫਿਕੇਟ ਬਾਰੇ ਪੁੱਛੋ।")}</p>{assistantReady?<ActionForm action="assistant" fixed={{language:lang}} submit={t("Ask a question","सवाल पूछें","ਸਵਾਲ ਪੁੱਛੋ")} onSave={result=>setAnswer((result as {answer:string}).answer)} reset={false}><label>{t("Your question","आपका सवाल","ਤੁਹਾਡਾ ਸਵਾਲ")}<textarea name="question" minLength={2} maxLength={1000} rows={4} required/></label></ActionForm>:<p role="status">{t("The AI assistant is waiting for a Gemini API key.","एआई सहायक को Gemini API कुंजी चाहिए।","ਏਆਈ ਸਹਾਇਕ ਨੂੰ Gemini API ਕੁੰਜੀ ਚਾਹੀਦੀ ਹੈ।")}</p>}{answer&&<p className="assistant-answer" role="status">{answer}</p>}</section>}
+    {tab==="help"&&<Saathi role={role} ready={assistantReady} go={go}/>}
     </div></div>
   </div>;
 }

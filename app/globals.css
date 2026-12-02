@@ -248,3 +248,28 @@ h1,h2,h3,.page-heading h1{font-weight:530;letter-spacing:-.035em}
 
 .map-canvas.leaflet-container{background:#173528}
 .map-timestamp{display:block}
+
+/* Role workspaces share layout and retain distinct visual landmarks. */
+.workspace{--workspace-accent:#247453;--workspace-tint:#edf7ee}
+.workspace[data-role="buyer"]{--workspace-accent:#245b8c;--workspace-tint:#edf5fb}
+.workspace[data-role="logistics"]{--workspace-accent:#53508d;--workspace-tint:#f3f1fc}
+.workspace .page-heading h1{font-size:clamp(1.85rem,4vw,3.05rem);font-weight:650;letter-spacing:-.035em}
+.workspace .workspace-nav{background:#142c25;border-color:#142c25}
+.workspace .workspace-nav button,.workspace .workspace-tools a{color:#e8f2ed;font-weight:550}
+.workspace .workspace-nav button:hover,.workspace .workspace-tools a:hover,.workspace .workspace-nav button.selected{background:#294940;color:#fff}
+.workspace .workspace-tools{border-color:#3b5650}
+.workspace .today-panel{background:var(--workspace-tint)}
+.workspace .today-panel .button-dark{background:var(--workspace-accent);border-color:var(--workspace-accent)}
+.today-panel h2,.saathi h2{margin-bottom:.75rem}
+.saathi h2{display:flex;gap:.6rem;align-items:center}
+.saathi-prompts{margin:1rem 0}
+.saathi-prompts button{white-space:normal;text-align:start}
+.saathi-thread article{margin:1rem 0}
+.saathi-question{background:var(--workspace-tint);border-radius:12px;padding:12px 16px}
+.voice-panel,.priority-tools{display:grid;justify-items:start;gap:8px;margin-block:12px}
+.voice-panel small{color:var(--muted)}
+@media(max-width:780px){
+ .workspace .workspace-nav nav{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:6px}
+ .workspace .workspace-nav button{flex:none;min-height:46px}
+ .workspace .workspace-tools{display:none}
+}

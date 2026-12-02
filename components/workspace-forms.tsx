@@ -2,6 +2,7 @@
 import {useState,type FormEvent,type ReactNode} from "react";
 import {crops} from "@/lib/domain";
 import {useLanguage} from "./language";
+import {VoiceFill} from "./voice-fill";
 import {PlacePicker} from "./place-picker";
 import {post,type Place} from "./net";
 
@@ -28,6 +29,7 @@ export function ActionForm({action,fixed,children,place=false,submit,onSave,smal
     finally{setBusy(false);}
   }
   return <form className={small?"form-stack compact-form":"form-stack"} onSubmit={run}>
+    {(action==="fields"||action==="list")&&<VoiceFill action={action}/>}
     {children}{place&&<PlacePicker selected={location} onPick={setLocation}/>}
     {error&&<p className="alert" role="alert">{error}</p>}
     <button className={"button button-dark"+(small?" small":"")} disabled={busy}>{busy?t("Please wait…","कृपया प्रतीक्षा करें…","ਉਡੀਕ ਕਰੋ…"):submit}</button>

@@ -7,7 +7,7 @@ import {post} from "./net";
 
 export function SignIn({initialRole,confirmationFailed,showAssistant,allowDemo}:{initialRole?:string;confirmationFailed:boolean;showAssistant:boolean;allowDemo:boolean}) {
   const {t}=useLanguage();
-  const [demo,setDemo]=useState(allowDemo);
+  const [demo,setDemo]=useState(false);
   const [register,setRegister]=useState(!!initialRole);
   const [role,setRole]=useState(initialRole ?? "farmer");
   const [error,setError]=useState(confirmationFailed?t("That confirmation link is invalid or expired.","पुष्टि लिंक गलत है या समाप्त हो गया।","ਪੁਸ਼ਟੀ ਲਿੰਕ ਗਲਤ ਹੈ ਜਾਂ ਮਿਆਦ ਪੁੱਗ ਗਈ।"):"");
@@ -26,7 +26,7 @@ export function SignIn({initialRole,confirmationFailed,showAssistant,allowDemo}:
   <section className="panel padded">
     <div className="tab-row" aria-label={t("Account action","खाता विकल्प","ਖਾਤਾ ਚੋਣ")}><button type="button" aria-pressed={!register} onClick={()=>{setRegister(false);setError("");setSuccess(false);}}>{t("Sign in","साइन इन","ਸਾਈਨ ਇਨ")}</button><button type="button" aria-pressed={register} onClick={()=>{setRegister(true);setError("");setSuccess(false);}}>{t("Create an account","खाता बनाएँ","ਖਾਤਾ ਬਣਾਓ")}</button></div>
     <form className="form-stack" onSubmit={submit}>
-      {allowDemo&&<div><label className="checkbox-row"><input type="checkbox" checked={demo} onChange={event=>{setDemo(event.target.checked);if(!event.target.checked&&role==="admin")setRole("farmer");setError("");setSuccess(false);}}/> Use a demo account</label>{demo&&<p className="muted">Choose a role and use any valid-looking email and a made-up password. Sample data is isolated from real accounts. Hosted demo changes may reset.</p>}</div>}
+      {allowDemo&&<div><label className="checkbox-row"><input type="checkbox" checked={demo} onChange={event=>{setDemo(event.target.checked);if(!event.target.checked&&role==="admin")setRole("farmer");setError("");setSuccess(false);}}/> {t("Use a demo account","डेमो खाता इस्तेमाल करें","ਡੈਮੋ ਖਾਤਾ ਵਰਤੋ")}</label>{demo&&<p className="muted">Choose a role and use any valid-looking email and a made-up password. Sample data is isolated from real accounts. Hosted demo changes may reset.</p>}</div>}
       {(register||demo)&&<><label>{t("Your name or business","आपका नाम या व्यवसाय","ਤੁਹਾਡਾ ਨਾਮ ਜਾਂ ਕਾਰੋਬਾਰ")}<input name="name" required minLength={2} maxLength={100} autoComplete="name"/></label>
       <label>{t("I am joining as","मैं जुड़ रहा हूँ","ਮੈਂ ਸ਼ਾਮਲ ਹੋ ਰਿਹਾ ਹਾਂ")}<select value={role} onChange={e=>setRole(e.target.value)}><option value="farmer">{t("Farmer","किसान","ਕਿਸਾਨ")}</option><option value="buyer">{t("Buyer","खरीदार","ਖਰੀਦਦਾਰ")}</option><option value="logistics">{t("Transport provider","परिवहन प्रदाता","ਆਵਾਜਾਈ ਸੇਵਾ")}</option>{demo&&<option value="admin">Demo administrator</option>}</select></label></>}
       <label>{t("Email address","ईमेल पता","ਈਮੇਲ ਪਤਾ")}<input type="email" name="email" required maxLength={254} autoComplete="email"/></label>

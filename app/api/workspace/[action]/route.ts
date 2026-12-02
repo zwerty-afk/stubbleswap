@@ -31,6 +31,18 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {
       if(result.error) throw new ProviderError("Could not update notifications.",502);
       return Response.json({ok:true});
     }
+    if(action==="priority"){
+      const input=z.object({requirementId:z.uuid()}).safeParse(raw);
+      if(!input.success)throw new ProviderError("Choose a procurement requirement.",400);
+      const member=demo??await profile(hosted!.client,hosted!.user.id);
+      if(member.role!=="buyer")throw new ProviderError("This view is available to buyers.",403);
+      const current=demo?await demoWorkspace(demo):await workspace(hosted!.client,member.id);
+      const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      const requirement=current.records.requirements.find(row=>row.id===input.data.requirementId&&String(row.deadline).slice(0,10)>=today);
+      if(!requirement)throw new ProviderError("This requirement is no longer available.",404);
+      const {buyerPriority}=await import("@/lib/buyer-priority");
+      return Response.json({signals:await buyerPriority(requirement,current.records.supply)},{headers:{"Cache-Control":"private, no-store"}});
+    }
     if(action==="pool"){
       const input=z.object({requirement_id:z.uuid(),expires_at:z.iso.datetime(),offers:z.array(z.object({listing_id:z.uuid(),price:z.number().positive().max(1000000)})).min(2).max(200)}).safeParse(raw);
       if(!input.success)throw new ProviderError("Check the proposed load and offer expiry.",400);
@@ -60,8 +72,8 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {
       const input=z.object({question:z.string().trim().min(2).max(1000),language:z.enum(["en","hi","pa"])}).safeParse(raw);
       if(!input.success) throw new ProviderError("Enter a question of up to 1,000 characters.",400);
       const current=demo?await demoWorkspace(demo):await workspace(hosted!.client,hosted!.user.id);
-      const allowed=["id","field_id","name","crop","place","acres","lat","lon","tonnes","moisture","stored_since","storage_cover","state","price","expires_at","pickup_date","deadline","amount","status"];
-      const records=Object.fromEntries(Object.entries(current.records).map(([table,rows])=>[table,rows.slice(0,12).map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>allowed.includes(k))))]));
+      const allowed=["id","field_id","name","crop","place","acres","tonnes","moisture","stored_since","storage_cover","state","price","expires_at","pickup_date","deadline","amount","status"];
+      const records=Object.fromEntries(Object.entries(current.records).filter(([table])=>!["profiles","audit_log","providers","notifications","payments","vehicles"].includes(table)).map(([table,rows])=>[table,rows.slice(0,12).map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>allowed.includes(k))))]));
       const field=current.records.fields?.[0];
       let forecast:unknown={available:false,reason:"No field location supplied"};
       if(field&&Number.isFinite(Number(field.lat))&&Number.isFinite(Number(field.lon))){

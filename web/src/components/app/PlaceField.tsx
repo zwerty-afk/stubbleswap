@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useTranslate } from "@/lib/stubbleswap/locale";
+import { useEffect, useState } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
 import { request } from "@/lib/stubbleswap/api";
 import { Field } from "./Field";
@@ -8,10 +9,12 @@ export type Place = { label: string; lat: number; lon: number };
 type SearchResult = Place & { id: string };
 
 export function PlaceField({ value, onChange }: { value: Place | null; onChange: (value: Place | null) => void }) {
+  const t = useTranslate();
   const [query, setQuery] = useState(value?.label ?? "");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => { if (value?.label) setQuery(value.label); }, [value?.label]);
   const search = async () => {
     setBusy(true);
     setMessage("");
@@ -40,7 +43,7 @@ export function PlaceField({ value, onChange }: { value: Place | null; onChange:
         setQuery(e.target.value); setResults([]); onChange(null);
       }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!busy && query.trim().length >= 2) void search(); } }} />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" disabled={busy || query.trim().length < 2} onClick={() => void search()}>{busy ? "Searching…" : "Find place"}</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy || query.trim().length < 2} onClick={() => void search()}>{busy ? "Searching…" : t("Find place")}</Button>
         <Button type="button" size="sm" variant="ghost" onClick={locate}><LocateFixed /> Use my location</Button>
       </div>
       {results.length > 0 && <ul className="divide-y rounded-xl border bg-card text-sm">{results.map((result) => (
@@ -49,7 +52,7 @@ export function PlaceField({ value, onChange }: { value: Place | null; onChange:
         }}>{result.label}</button></li>
       ))}</ul>}
       {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
-      {value && <p className="text-xs text-primary">Location confirmed</p>}
+      {value && <p className="text-xs text-primary">{t("Location confirmed")}</p>}
     </div>
   );
 }

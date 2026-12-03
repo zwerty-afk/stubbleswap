@@ -79,7 +79,7 @@ export function demoWorkspace(member:Member):Promise<WorkspaceData>{
       records[table]=(await tx.query<Row>(`SELECT ${columns} FROM public.${table} ${filter} ORDER BY ${order} DESC LIMIT 200`,buyerOwnsRequirement?[member.id]:[])).rows;
     }
     if(member.role==="buyer"){
-      records.supply=(await tx.query<Row>("SELECT * FROM public.market_lots()")).rows;
+      records.supply=(await tx.query<Row>("SELECT * FROM public.dispatch_lots()")).rows;
       records.providers=(await tx.query<Row>("SELECT * FROM public.logistics_directory()")).rows;
     }
     return {member,records};

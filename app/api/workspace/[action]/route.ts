@@ -91,17 +91,25 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {
       return Response.json(advice(Number(data.price),input.data.cost,data.expires_at,prices));
     }
     if(action==="assistant") {
-      const input=z.object({question:z.string().trim().min(2).max(1000),language:z.enum(["en","hi","pa"])}).safeParse(raw);
+      const input=z.object({
+        question:z.string().trim().min(2).max(1000),
+        language:z.enum(["en","hi","pa"]),
+        previous:z.array(z.object({role:z.enum(["user","assistant"]),content:z.string().max(600)})).max(4).optional(),
+      }).safeParse(raw);
       if(!input.success) throw new ProviderError("Enter a question of up to 1,000 characters.",400);
       const current=demo?await demoWorkspace(demo):await workspace(hosted!.client,hosted!.user.id);
-      const allowed=["id","field_id","name","crop","place","acres","tonnes","moisture","stored_since","storage_cover","state","price","expires_at","pickup_date","deadline","amount","status"];
-      const records=Object.fromEntries(Object.entries(current.records).filter(([table])=>!["profiles","audit_log","providers","notifications","payments","vehicles"].includes(table)).map(([table,rows])=>[table,rows.slice(0,12).map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>allowed.includes(k))))]));
+      const allowed=["id","field_id","listing_id","contract_id","name","crop","place","acres","tonnes","moisture","max_moisture","radius_km","stored_since","storage_cover","state","price","expires_at","pickup_date","clearance_deadline","deadline","amount","purpose","amount_paise","status"];
+      const records=Object.fromEntries(Object.entries(current.records).filter(([table])=>!["profiles","audit_log","providers","notifications","vehicles"].includes(table)).map(([table,rows])=>[table,rows.slice(0,12).map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>allowed.includes(k))))]));
       const field=current.records.fields?.[0];
-      let forecast:unknown={available:false,reason:"No field location supplied"};
-      if(field&&Number.isFinite(Number(field.lat))&&Number.isFinite(Number(field.lon))){
-        try{forecast=await (await import("@/lib/forecast")).rainForecast({lat:Number(field.lat),lon:Number(field.lon)});}catch{forecast={available:false,reason:"Provider unavailable"};}
-      }
-      const answer=await (await import("@/lib/gemini")).askGemini(current.member.id,{...input.data,role:current.member.role,demo:Boolean(demo),records,forecast});
+      const requirement=current.records.requirements?.find(item=>Date.parse(String(item.deadline))+86400000>Date.now());
+      const wantsPriority=/priority|first|urgent|rain|fire|spoila|collect|heat|पहले|बारिश|आग|ਪਹਿਲਾਂ|ਮੀਂਹ|ਅੱਗ/.test(input.data.question.toLowerCase());
+      const [forecast,priority]=await Promise.all([
+        field?(await import("@/lib/forecast")).rainForecast({lat:Number(field.lat),lon:Number(field.lon)}).catch(()=>null):null,
+        current.member.role==="buyer"&&requirement&&wantsPriority
+          ?(await import("@/lib/buyer-priority")).buyerPriority(requirement,current.records.supply).catch(()=>null)
+          :null,
+      ]);
+      const answer=await (await import("@/lib/gemini")).askGemini(current.member.id,{...input.data,role:current.member.role,demo:Boolean(demo),records,forecast,priority});
       return Response.json({answer});
     }
     if(Object.hasOwn(tableSchemas,action)) {

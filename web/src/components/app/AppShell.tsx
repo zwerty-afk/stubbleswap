@@ -73,7 +73,7 @@ export function AppShell({ role, nav, layout }: { role: AppRole; nav: NavItem[];
       }} className="relative grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
         <Bell className="size-4" />{notifications.some((n) => n.read_at == null) && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
       </button>
-      <div className="flex items-center gap-2"><span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{initials}</span>
+      <div className="hidden items-center gap-2 min-[380px]:flex"><span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{initials}</span>
         <span className="hidden text-sm font-medium lg:block">{user}</span></div>
       <button type="button" onClick={() => void signOut()} aria-label="Sign out" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><LogOut className="size-4" /></button>
     </div>

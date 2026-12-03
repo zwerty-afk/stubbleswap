@@ -31,7 +31,7 @@ function LiveMap() {
           </section>
           <aside className="space-y-4 rounded-2xl border bg-card p-5">
             <h2 className="text-xl">Check a location</h2>
-            <PlaceField key={place?.label === undefined ? "search" : place.label} value={place} onChange={setPlace} />
+            <PlaceField value={place} onChange={setPlace} />
             {place && <>
               <p className="border-t pt-3 text-sm">{forecast?.data ? `${forecast.data.mm.toFixed(1)} mm rain forecast over ~24 hours · OpenWeather` : forecast?.error ?? "Loading forecast…"}</p>
               <p className="border-t pt-3 text-sm">{scenes?.data?.products[0] ? `Latest Sentinel-2 scene · ${formatTime(scenes.data.products[0].observedAt)} IST` : scenes?.error ?? (scenes?.data ? "No recent Sentinel-2 scenes returned." : "Checking Sentinel-2 catalog…")}</p>

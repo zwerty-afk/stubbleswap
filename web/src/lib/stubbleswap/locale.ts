@@ -1,12 +1,18 @@
 import { useSyncExternalStore } from "react";
 import type { Locale } from "./i18n";
 
-let locale: Locale = localStorage.getItem("stubbleswap-language") === "hi" ? "hi" : localStorage.getItem("stubbleswap-language") === "pa" ? "pa" : "en";
+function savedLanguage(): Locale {
+  try {
+    const value = localStorage.getItem("stubbleswap-language");
+    return value === "hi" || value === "pa" ? value : "en";
+  } catch { return "en"; }
+}
+let locale = savedLanguage();
 const callbacks = new Set<() => void>();
 const subscribe = (cb: () => void) => { callbacks.add(cb); return () => callbacks.delete(cb); };
 export function changeLanguage(value: Locale) {
   locale = value;
-  localStorage.setItem("stubbleswap-language", value);
+  try { localStorage.setItem("stubbleswap-language", value); } catch { /* Keep the selected language for this session. */ }
   document.documentElement.lang = value;
   callbacks.forEach((cb) => cb());
 }
@@ -19,6 +25,74 @@ const labels: Record<string, [string, string]> = {
   "Priority procurement": ["प्राथमिक खरीद", "ਤਰਜੀਹੀ ਖ਼ਰੀਦ"],
   "Clean Field Certificates": ["स्वच्छ खेत प्रमाणपत्र", "ਸਾਫ਼ ਖੇਤ ਸਰਟੀਫਿਕੇਟ"],
   "Negotiate on your terms": ["अपनी शर्तों पर बात करें", "ਆਪਣੀਆਂ ਸ਼ਰਤਾਂ 'ਤੇ ਗੱਲ ਕਰੋ"],
+  "Clean Field Pledge": ["स्वच्छ खेत संकल्प", "ਸਾਫ਼ ਖੇਤ ਦਾ ਵਾਅਦਾ"],
+  "Record pledge": ["संकल्प दर्ज करें", "ਵਾਅਦਾ ਦਰਜ ਕਰੋ"],
+  "My listings": ["मेरी सूचियाँ", "ਮੇਰੀਆਂ ਸੂਚੀਆਂ"],
+  "Check quality from a photo": ["फ़ोटो से पराली देखें", "ਫੋਟੋ ਨਾਲ ਪਰਾਲੀ ਦੀ ਜਾਂਚ"],
+  "Take or upload a photo": ["फ़ोटो लें या अपलोड करें", "ਫੋਟੋ ਖਿੱਚੋ ਜਾਂ ਅੱਪਲੋਡ ਕਰੋ"],
+  "Village, district or city": ["गाँव, ज़िला या शहर", "ਪਿੰਡ, ਜ਼ਿਲ੍ਹਾ ਜਾਂ ਸ਼ਹਿਰ"],
+  "Find place": ["जगह खोजें", "ਥਾਂ ਲੱਭੋ"],
+  "Use my location": ["मेरी जगह इस्तेमाल करें", "ਮੇਰੀ ਥਾਂ ਵਰਤੋ"],
+  "Location confirmed": ["जगह की पुष्टि हुई", "ਥਾਂ ਦੀ ਪੁਸ਼ਟੀ ਹੋਈ"],
+  "Size": ["क्षेत्रफल", "ਰਕਬਾ"],
+  "Harvest date": ["कटाई की तारीख", "ਵਾਢੀ ਦੀ ਤਾਰੀਖ"],
+  "Stored since": ["इस तारीख से रखा है", "ਇਸ ਤਾਰੀਖ ਤੋਂ ਰੱਖੀ ਹੈ"],
+  "Clear by": ["इस तारीख तक साफ़ करें", "ਇਸ ਤਾਰੀਖ ਤੱਕ ਸਾਫ਼ ਕਰੋ"],
+  "Choose a field": ["खेत चुनें", "ਖੇਤ ਚੁਣੋ"],
+  "Covered": ["ढका हुआ", "ਢੱਕਿਆ ਹੋਇਆ"],
+  "Open": ["खुले में", "ਖੁੱਲ੍ਹੇ ਵਿੱਚ"],
+  "Lot": ["पराली की खेप", "ਪਰਾਲੀ ਦੀ ਖੇਪ"],
+  "Status": ["स्थिति", "ਸਥਿਤੀ"],
+  "Weather": ["मौसम", "ਮੌਸਮ"],
+  "Pickup date": ["पिकअप की तारीख", "ਪਿਕਅੱਪ ਦੀ ਤਾਰੀਖ"],
+  "Respond": ["जवाब दें", "ਜਵਾਬ ਦਿਓ"],
+  "Agreements": ["समझौते", "ਸਮਝੌਤੇ"],
+  "Send counter": ["अपना भाव भेजें", "ਆਪਣਾ ਭਾਅ ਭੇਜੋ"],
+  "Decline": ["मना करें", "ਇਨਕਾਰ ਕਰੋ"],
+  "Accept": ["स्वीकार करें", "ਮਨਜ਼ੂਰ ਕਰੋ"],
+  "Pledge payments": ["संकल्प का भुगतान", "ਵਾਅਦੇ ਦੀ ਅਦਾਇਗੀ"],
+  "Your assigned pickups": ["आपको सौंपे गए पिकअप", "ਤੁਹਾਨੂੰ ਸੌਂਪੇ ਪਿਕਅੱਪ"],
+  "Confirm pickup": ["पिकअप की पुष्टि करें", "ਪਿਕਅੱਪ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ"],
+  "Mark picked up": ["उठाया गया दर्ज करें", "ਚੁੱਕ ਲਿਆ ਦਰਜ ਕਰੋ"],
+  "Mark delivered": ["डिलीवरी दर्ज करें", "ਡਿਲੀਵਰੀ ਦਰਜ ਕਰੋ"],
+  "Delivery evidence": ["डिलीवरी का सबूत", "ਡਿਲੀਵਰੀ ਦਾ ਸਬੂਤ"],
+  "Vehicle": ["वाहन", "ਵਾਹਨ"],
+  "My vehicles": ["मेरे वाहन", "ਮੇਰੇ ਵਾਹਨ"],
+  "Register vehicle": ["वाहन जोड़ें", "ਵਾਹਨ ਜੋੜੋ"],
+  "Requirement": ["खरीद की ज़रूरत", "ਖ਼ਰੀਦ ਦੀ ਲੋੜ"],
+  "What residue do you need?": ["आपको कौन सी पराली चाहिए?", "ਤੁਹਾਨੂੰ ਕਿਹੜੀ ਪਰਾਲੀ ਚਾਹੀਦੀ ਹੈ?"],
+  "Your requirement": ["आपकी ज़रूरत", "ਤੁਹਾਡੀ ਲੋੜ"],
+  "Requirement name": ["ज़रूरत का नाम", "ਲੋੜ ਦਾ ਨਾਮ"],
+  "Crop residue": ["फ़सल का अवशेष", "ਫ਼ਸਲ ਦੀ ਰਹਿੰਦ-ਖੂੰਹਦ"],
+  "Quantity needed": ["ज़रूरी मात्रा", "ਲੋੜੀਂਦੀ ਮਾਤਰਾ"],
+  "Highest moisture accepted": ["अधिकतम नमी", "ਵੱਧ ਤੋਂ ਵੱਧ ਨਮੀ"],
+  "Collect from within": ["इतनी दूरी के अंदर", "ਇਸ ਦੂਰੀ ਦੇ ਅੰਦਰ"],
+  "Your price": ["आपका भाव", "ਤੁਹਾਡਾ ਭਾਅ"],
+  "Collect by": ["इस तारीख तक उठाएँ", "ਇਸ ਤਾਰੀਖ ਤੱਕ ਚੁੱਕੋ"],
+  "Supply coverage": ["उपलब्ध आपूर्ति", "ਉਪਲਬਧ ਸਪਲਾਈ"],
+  "Best-fitting lots": ["सबसे सही खेप", "ਸਭ ਤੋਂ ਢੁੱਕਵੀਆਂ ਖੇਪਾਂ"],
+  "Make offer": ["ऑफ़र दें", "ਪੇਸ਼ਕਸ਼ ਕਰੋ"],
+  "Send offer": ["ऑफ़र भेजें", "ਪੇਸ਼ਕਸ਼ ਭੇਜੋ"],
+  "Build a truckload from small lots": ["छोटी खेप जोड़कर ट्रक भरें", "ਛੋਟੀਆਂ ਖੇਪਾਂ ਜੋੜ ਕੇ ਟਰੱਕ ਭਰੋ"],
+  "Suggest nearby lots": ["पास की खेप सुझाएँ", "ਨੇੜਲੀਆਂ ਖੇਪਾਂ ਸੁਝਾਓ"],
+  "Propose pool": ["साझा खरीद का ऑफ़र दें", "ਸਾਂਝੀ ਖ਼ਰੀਦ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰੋ"],
+  "From agreement to delivery": ["समझौते से डिलीवरी तक", "ਇਕਰਾਰ ਤੋਂ ਡਿਲੀਵਰੀ ਤੱਕ"],
+  "Assign pickup": ["पिकअप सौंपें", "ਪਿਕਅੱਪ ਸੌਂਪੋ"],
+  "India field map": ["भारत का खेत मानचित्र", "ਭਾਰਤ ਦਾ ਖੇਤ ਨਕਸ਼ਾ"],
+  "Notifications": ["सूचनाएँ", "ਸੂਚਨਾਵਾਂ"],
+  "Sign out": ["लॉग आउट", "ਲੌਗ ਆਊਟ"],
+  "How can I help?": ["मैं कैसे मदद करूँ?", "ਮੈਂ ਕਿਵੇਂ ਮਦਦ ਕਰਾਂ?"],
+  "Reading your records…": ["आपकी जानकारी देख रहा हूँ…", "ਤੁਹਾਡੀ ਜਾਣਕਾਰੀ ਵੇਖ ਰਿਹਾ ਹਾਂ…"],
+  "Clear": ["मिटाएँ", "ਮਿਟਾਓ"],
+  "Filled by voice": ["बोलकर भरा गया", "ਬੋਲ ਕੇ ਭਰਿਆ"],
+  "Use a practice account": ["अभ्यास खाता इस्तेमाल करें", "ਅਭਿਆਸ ਖਾਤਾ ਵਰਤੋ"],
+  "Full name": ["पूरा नाम", "ਪੂਰਾ ਨਾਮ"],
+  "Company name": ["कंपनी का नाम", "ਕੰਪਨੀ ਦਾ ਨਾਮ"],
+  "Village / district": ["गाँव / ज़िला", "ਪਿੰਡ / ਜ਼ਿਲ੍ਹਾ"],
+  "I am a": ["मेरी भूमिका", "ਮੇਰੀ ਭੂਮਿਕਾ"],
+  "I want to sell residue": ["पराली बेचना चाहता हूँ", "ਪਰਾਲੀ ਵੇਚਣੀ ਹੈ"],
+  "I want to buy residue": ["पराली खरीदना चाहता हूँ", "ਪਰਾਲੀ ਖ਼ਰੀਦਣੀ ਹੈ"],
+  "I collect and deliver": ["पराली की ढुलाई करता हूँ", "ਪਰਾਲੀ ਦੀ ਢੁਆਈ ਕਰਦਾ ਹਾਂ"],
   "Today": ["आज", "ਅੱਜ"],
   "Fields & residue": ["खेत और पराली", "ਖੇਤ ਅਤੇ ਪਰਾਲੀ"],
   "Offers & agreements": ["ऑफ़र और समझौते", "ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ ਸਮਝੌਤੇ"],

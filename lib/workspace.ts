@@ -32,7 +32,7 @@ export async function workspace(client: SupabaseClient, id:string): Promise<Work
     return [table,(data ?? []) as unknown as Row[]];
   }));
   if (member.role==="buyer") {
-    const [supply,providers] = await Promise.all([client.rpc("market_lots"),client.rpc("logistics_directory")]);
+    const [supply,providers] = await Promise.all([client.rpc("dispatch_lots"),client.rpc("logistics_directory")]);
     if (supply.error || providers.error) throw new ProviderError("The marketplace could not be loaded.",502);
     entries.push(["supply",(supply.data ?? []) as Row[]],["providers",(providers.data ?? []) as Row[]]);
   }

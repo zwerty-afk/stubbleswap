@@ -16,6 +16,7 @@ import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -32,9 +33,10 @@ import android.widget.Toast;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "stubbleswap.vercel.app";
-    private static final String START = "https://" + HOST + "/sign-in";
+    private static final String START = "https://" + HOST + "/signin";
     private static final int MICROPHONE = 10;
     private static final int LOCATION = 11;
+    private static final int PHOTO = 12;
 
     private WebView web;
     private FrameLayout content;
@@ -43,6 +45,7 @@ public final class MainActivity extends Activity {
     private PermissionRequest pendingMic;
     private GeolocationPermissions.Callback pendingLocation;
     private String locationOrigin;
+    private ValueCallback<Uri[]> pendingPhoto;
     private String failedUrl = START;
 
     @Override public void onCreate(Bundle state) {
@@ -114,7 +117,7 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setGeolocationEnabled(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
@@ -144,6 +147,25 @@ public final class MainActivity extends Activity {
             @Override public void onProgressChanged(WebView view, int value) {
                 progress.setProgress(value);
                 if (value == 100) progress.setVisibility(View.GONE);
+            }
+
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams options) {
+                if (view.getUrl() == null || !allowed(Uri.parse(view.getUrl())) || pendingPhoto != null) {
+                    callback.onReceiveValue(null);
+                    return true;
+                }
+                Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                picker.addCategory(Intent.CATEGORY_OPENABLE);
+                picker.setType("image/*");
+                picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp"});
+                pendingPhoto = callback;
+                try { startActivityForResult(picker, PHOTO); }
+                catch (ActivityNotFoundException error) {
+                    pendingPhoto = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "No photo picker is available.", Toast.LENGTH_SHORT).show();
+                }
+                return true;
             }
 
             @Override public void onPermissionRequest(PermissionRequest request) {
@@ -209,6 +231,17 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != PHOTO || pendingPhoto == null) return;
+        ValueCallback<Uri[]> callback = pendingPhoto;
+        pendingPhoto = null;
+        Uri file = data == null ? null : data.getData();
+        boolean selected = result == RESULT_OK && web.getUrl() != null && allowed(Uri.parse(web.getUrl()))
+            && file != null && "content".equals(file.getScheme());
+        callback.onReceiveValue(selected ? new Uri[]{file} : null);
+    }
+
     private static boolean allowed(Uri target) {
         return target != null && "https".equals(target.getScheme()) && HOST.equals(target.getHost())
             && (target.getPort() == -1 || target.getPort() == 443);
@@ -244,6 +277,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (pendingMic != null) pendingMic.deny();
+        if (pendingPhoto != null) pendingPhoto.onReceiveValue(null);
         if (pendingLocation != null) pendingLocation.invoke(locationOrigin, false, false);
         CookieManager.getInstance().flush();
         content.removeView(web);

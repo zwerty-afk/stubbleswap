@@ -29,6 +29,7 @@ export async function POST(req:Request){
     const audio=form.get("audio");
     if(!lang.success||(action!=="fields"&&action!=="list"&&action!=="requirements")||!(audio instanceof File)||!audio.size||audio.size>3_000_000||!/^audio\/(webm|mp4|ogg|wav|mpeg|x-wav|aac)(;|$)/i.test(audio.type))throw new ProviderError("Send a short supported audio recording.",400);
     if (member.role !== (action === "requirements" ? "buyer" : "farmer")) throw new ProviderError("This voice form is unavailable for your role.",403);
+    if (!process.env.SARVAM_API_KEY?.trim()) throw new ProviderError("Voice fill is temporarily unavailable. You can type the details.", 503);
     const key=credential("SARVAM_API_KEY");
     const now=Date.now();
     for(const [id,limit] of limits)if(limit.until<=now)limits.delete(id);

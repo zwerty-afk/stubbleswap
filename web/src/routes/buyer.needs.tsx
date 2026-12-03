@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/stubbleswap/locale";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Wheat, Scale, Droplets, Radar, IndianRupee, Check, X } from "lucide-react";
@@ -14,6 +15,7 @@ import { meta } from "@/lib/stubbleswap/meta";
 export const Route = createFileRoute("/buyer/needs")({ head: () => meta("My needs", "Tell us the residue you need and see how well available lots fit."), component: Needs });
 
 function Needs() {
+  const t = useTranslate();
   const [f, setF] = useState({ name: "", crop: "rice" as Crop, minTonnes: "", maxMoisturePct: "", radiusKm: "", pricePerTonne: "", deadline: "" });
   const [place, setPlace] = useState<Place | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,7 @@ function Needs() {
       <PageHead eyebrow="My needs" title="What residue do you need?">Speak or type your requirement. Matching lots update instantly with a fit score.</PageHead>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-2xl border bg-card p-6">
-          <h2 className="text-xl">Your requirement</h2>
+          <h2 className="text-xl">{t("Your requirement")}</h2>
           <div className="mt-4"><VoiceFill form="requirements" example="We need 20 tonnes of paddy straw under 15% moisture, within 50 km, at 2,100 rupees a tonne" onFields={onVoice} /></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Field label="Requirement name" value={f.name} onChange={(e) => upd("name", e.target.value)} />
@@ -60,10 +62,10 @@ function Needs() {
             <Field label="Collect by" type="date" min={today()} value={f.deadline} onChange={(e) => upd("deadline", e.target.value)} />
           </div>
           <div className="mt-4"><PlaceField value={place} onChange={setPlace} /></div>
-          <Button className="mt-5" disabled={busy || !ready || f.name.trim().length < 2 || !(req.pricePerTonne > 0) || f.deadline < today()} onClick={() => void save()}>Save requirement</Button>
+          <Button className="mt-5" disabled={busy || !ready || f.name.trim().length < 2 || !(req.pricePerTonne > 0) || f.deadline < today()} onClick={() => void save()}>{t("Save requirement")}</Button>
         </section>
         <section className="rounded-2xl border bg-card p-6">
-          <h2 className="text-xl">Supply coverage</h2>
+          <h2 className="text-xl">{t("Supply coverage")}</h2>
           <div className="mt-4 flex items-center gap-4"><ScoreRing score={coverage} size={88} />
             <div><p className="text-2xl font-bold">{eligibleTonnes} t</p><p className="text-sm text-muted-foreground">of {req.minTonnes} t available from lots that fully meet your needs</p></div></div>
           <p className="mt-4 rounded-lg bg-accent p-3 text-sm text-accent-foreground">{coverage >= 100 ? "You can fill this order now." : results.some((r) => r.m.eligible) ? "Pool several lots, or widen your distance or moisture limit to fill the rest." : "No lot fully fits yet — try a wider distance or higher moisture limit."}</p>
@@ -71,7 +73,7 @@ function Needs() {
       </div>
 
       {saved.length > 0 && <section className="mt-6 rounded-2xl border bg-card p-5"><h2 className="text-xl">Active requirements</h2><ul className="mt-3 space-y-2 text-sm">{saved.map((q) => <li key={q.id}>{q.name} · {cap(q.crop)} · {q.minTonnes} t · {q.deadline}</li>)}</ul></section>}
-      <h2 className="mt-10 mb-4 text-xl">Best-fitting lots</h2>
+      <h2 className="mt-10 mb-4 text-xl">{t("Best-fitting lots")}</h2>
       {results.length === 0 && <p className="rounded-2xl border border-dashed p-6 text-muted-foreground">No {f.crop} residue is listed right now.</p>}
       <div className="grid gap-4 md:grid-cols-2">{results.map(({ m, score }) => (
         <article key={m.lot.id} className="rounded-2xl border bg-card p-5">

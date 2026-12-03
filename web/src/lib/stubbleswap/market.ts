@@ -105,3 +105,35 @@ export function nextPickupStep(s: PickupStep): (typeof pickupSteps)[number] | nu
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
+
+/** Group compatible lots within a pickup cluster, then apportion the budget by dry tonnes. */
+export function suggestLoad(lots: Lot[], limit: number, radiusKm = 15): string[] {
+  let best: Lot[] = [];
+  let bestTonnes = 0;
+  let bestDistance = Infinity;
+  for (const anchor of lots) {
+    const nearby = lots.map((lot) => ({ lot, km: distanceKm(anchor, lot) })).filter(({ km }) => km <= radiusKm)
+      .sort((a, b) => a.km - b.km || b.lot.tonnes - a.lot.tonnes);
+    const chosen: Lot[] = [];
+    let tonnes = 0;
+    let distance = 0;
+    for (const { lot, km } of nearby) {
+      if (tonnes + lot.tonnes > limit || chosen.some((member) => distanceKm(member, lot) > radiusKm)) continue;
+      chosen.push(lot); tonnes += lot.tonnes; distance += km;
+    }
+    if (chosen.length >= 2 && (tonnes > bestTonnes || (tonnes === bestTonnes && distance < bestDistance))) {
+      best = chosen; bestTonnes = tonnes; bestDistance = distance;
+    }
+  }
+  return best.map(({ id }) => id);
+}
+
+export function poolRates(lots: Lot[], budgetPerTonne: number, byDryWeight: boolean) {
+  const gross = lots.reduce((total, lot) => total + lot.tonnes, 0);
+  const dryFraction = (lot: Lot) => 1 - (lot.moisturePct ?? 0) / 100;
+  const dry = lots.reduce((total, lot) => total + lot.tonnes * dryFraction(lot), 0);
+  return lots.map((lot) => ({
+    lot,
+    price: Math.round(100 * (byDryWeight && dry > 0 ? gross * budgetPerTonne * dryFraction(lot) / dry : budgetPerTonne)) / 100,
+  }));
+}

@@ -1,3 +1,4 @@
+import { useTranslate } from "@/lib/stubbleswap/locale";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHead } from "@/components/app/AppShell";
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/transport/")({ head: () => meta("My picku
 const label = { confirmed: "Confirm pickup", picked_up: "Mark picked up", delivered: "Mark delivered" } as const;
 
 function Mine() {
+  const t = useTranslate();
   const pickups = useStore((s) => s.pickups);
   const vehicles = useStore((s) => s.vehicles);
   const [evidence, setEvidence] = useState<Record<string, string>>({});
@@ -35,14 +37,14 @@ function Mine() {
             <option value="">Choose a vehicle</option>{vehicles.map((v) => <option key={v.id} value={v.id}>{String(v.registration)}</option>)}
           </SelectField>}
           {next === "delivered" && <Field label="Delivery evidence" value={evidence[p.id] ?? ""} onChange={(e) => setEvidence({ ...evidence, [p.id]: e.target.value })} placeholder="e.g. Weighbridge slip 11.8 t" />}
-          <Button disabled={busy || (next === "confirmed" && !vehicleId) || (next === "delivered" && (evidence[p.id] ?? "").trim().length < 8)} onClick={() => void move(p.id, next, next === "confirmed" ? { vehicle_id: vehicleId } : next === "delivered" ? { evidence: evidence[p.id] } : {})}>{label[next]}</Button>
-          {next === "confirmed" && <Button variant="ghost" disabled={busy} onClick={() => void move(p.id, "declined")}>Decline</Button>}
+          <Button disabled={busy || (next === "confirmed" && !vehicleId) || (next === "delivered" && (evidence[p.id] ?? "").trim().length < 8)} onClick={() => void move(p.id, next, next === "confirmed" ? { vehicle_id: vehicleId } : next === "delivered" ? { evidence: evidence[p.id] } : {})}>{t(label[next])}</Button>
+          {next === "confirmed" && <Button variant="ghost" disabled={busy} onClick={() => void move(p.id, "declined")}>{t("Decline")}</Button>}
         </div>}
         {p.evidence && <p className="mt-4 rounded-lg bg-ok p-3 text-sm text-ok-foreground">{p.evidence}</p>}
       </article>;
     })}</div>
     <section className="mt-6 rounded-2xl border bg-card p-6">
-      <h2 className="text-xl">My vehicles</h2>
+      <h2 className="text-xl">{t("My vehicles")}</h2>
       {vehicles.length > 0 && <ul className="mt-3 space-y-2 text-sm">{vehicles.map((v) => <li key={v.id}>{String(v.registration)} · {String(v.capacity)} t · {String(v.service_area)}</li>)}</ul>}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         <Field label="Vehicle registration" value={vehicle.registration} onChange={(e) => setVehicle({ ...vehicle, registration: e.target.value })} />
@@ -53,7 +55,7 @@ function Mine() {
         setBusy(true);
         if (await mutate("vehicles", { ...vehicle, capacity: Number(vehicle.capacity) }, "Vehicle registered")) setVehicle({ registration: "", capacity: "", service_area: "" });
         setBusy(false);
-      }}>Register vehicle</Button>
+      }}>{t("Register vehicle")}</Button>
     </section>
   </>);
 }

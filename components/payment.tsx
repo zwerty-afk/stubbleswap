@@ -2,23 +2,9 @@
 import {useState} from "react";
 import type {Row} from "@/lib/workspace";
 import {post,rupees} from "./net";
+import {openCheckout} from "@/lib/checkout-client";
 import {useLanguage} from "./language";
 
-type CheckoutConfig={key:string;order_id:string;amount:number;currency:"INR";name:string;description:string;handler:()=>void;modal:{ondismiss:()=>void}};
-type CheckoutWindow=Window & {Razorpay?:new(config:CheckoutConfig)=>{open:()=>void}};
-let loading:Promise<void>|undefined;
-function script() {
-  if((window as CheckoutWindow).Razorpay) return Promise.resolve();
-  if(!loading) loading=new Promise<void>((resolve,reject)=>{
-    const el=document.createElement("script");
-    el.src="https://checkout.razorpay.com/v1/checkout.js";
-    const timer=window.setTimeout(()=>{el.remove();reject(new Error("Razorpay checkout could not be loaded."));},12000);
-    el.onload=()=>{clearTimeout(timer);resolve();};
-    el.onerror=()=>{clearTimeout(timer);el.remove();reject(new Error("Razorpay checkout could not be loaded."));};
-    document.head.append(el);
-  }).catch(error=>{loading=undefined;throw error;});
-  return loading;
-}
 export function Payments({contracts,rows,role,onSave,demo}:{contracts:Row[];rows:Row[];role:string;demo:boolean;onSave:()=>void}) {
   const {t}=useLanguage();
   const [error,setError]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
@@ -30,12 +16,8 @@ export function Payments({contracts,rows,role,onSave,demo}:{contracts:Row[];rows
         setStatus("Demo payment recorded for "+rupees(result.amount/100)+".");
         setBusy(false);onSave();return;
       }
-      await script();
-      const Constructor=(window as CheckoutWindow).Razorpay;
-      if(!Constructor) throw new Error("Razorpay checkout is unavailable.");
       const order=await post<{key:string;orderId:string;amount:number}>("/api/payments/order",{contract,purpose});
-      new Constructor({key:order.key,order_id:order.orderId,amount:order.amount,currency:"INR",name:"StubbleSwap",description:"Test Mode "+purpose,
-        handler:()=>{setStatus("Checkout returned. Waiting for Razorpay webhook confirmation.");setBusy(false);onSave();},modal:{ondismiss:()=>setBusy(false)}}).open();
+      await openCheckout(order,purpose,{submitted:()=>{setStatus("Checkout returned. Waiting for Razorpay webhook confirmation.");setBusy(false);onSave();},dismissed:()=>setBusy(false)});
     } catch(error){setError((error as Error).message);setBusy(false);}
   }
   return <section className="panel padded"><h2>{t("Payments","भुगतान","ਭੁਗਤਾਨ")}</h2>

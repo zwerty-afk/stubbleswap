@@ -31,7 +31,7 @@ function adapt({ member, records: r, demo }: Payload) {
       moisturePct: item.moisture == null ? null : Number(item.moisture),
       storage: item.storage_cover === "open" || item.storage_cover === "covered" ? item.storage_cover : "unknown",
       storedDays: item.stored_since ? Math.max(0, -(days(item.stored_since) ?? 0)) : null,
-      clearanceDeadlineDays: days(deadline), state: String(item.state ?? "open"), storedSince: date(item.stored_since),
+      clearanceDeadlineDays: days(deadline ?? item.clearance_deadline), state: String(item.state ?? "open"), storedSince: date(item.stored_since),
     };
   });
   const tonnesByLot = new Map(lots.map((lot) => [lot.id, lot.tonnes]));
@@ -52,14 +52,16 @@ function adapt({ member, records: r, demo }: Payload) {
     const expiresInDays = days(b.expires_at) ?? 0;
     const rounds: Offer["rounds"] = [];
     const visited = new Set<string>();
+    let poolId: string | undefined;
     for (let bid: Row | undefined = b; bid && !visited.has(bid.id); bid = bidById.get(String(bid.previous_bid))) {
       visited.add(bid.id);
+      if (typeof bid.pool_ref === "string") poolId = bid.pool_ref;
       rounds.unshift({ by: bid.proposed_by === bid.farmer ? "farmer" : "buyer", pricePerTonne: Number(bid.price), tonnes: qty, at: String(bid.created_at) });
     }
     return {
       id: b.id, lotId, buyer: b.buyer === member.id ? member.name : reqById.get(String(b.requirement_id))?.name ?? "Buyer",
       status: b.state === "accepted" || b.state === "declined" ? b.state : Date.parse(String(b.expires_at)) <= Date.now() ? "expired" : b.proposed_by === member.id ? "countered" : "pending",
-      rounds, expiresInDays, terms: "Pickup date agreed after acceptance", poolId: b.pool_ref ? String(b.pool_ref) : undefined,
+      rounds, expiresInDays, terms: "Pickup date agreed after acceptance", poolId,
     };
   });
   const poolOffers = new Map<string, Offer[]>();
@@ -69,14 +71,7 @@ function adapt({ member, records: r, demo }: Payload) {
     group.push(offer);
     poolOffers.set(offer.poolId, group);
   }
-  const pools: Pool[] = [...poolOffers].map(([id, items]) => ({
-    id, buyer: items[0].buyer, crop: lots.find((l) => l.id === items[0].lotId)?.crop ?? "residue",
-    lotIds: items.map((o) => o.lotId), pricePerTonne: items[0].rounds.at(-1)?.pricePerTonne ?? 0,
-    status: items.every((o) => o.status === "accepted") ? "confirmed" : "proposed",
-  }));
-  const poolAcceptance = Object.fromEntries(offers.filter((o) => o.poolId).map((o) => [
-    o.lotId, o.status === "accepted" || o.status === "declined" ? o.status : "pending",
-  ])) as Record<string, "pending" | "accepted" | "declined">;
+  const pools: Pool[] = [...poolOffers].map(([id, items]) => ({ id, offers: items }));
   const providers = rows("providers");
   const vehicles = rows("vehicles");
   const pickups: Pickup[] = rows("collections").map((p) => ({
@@ -91,14 +86,14 @@ function adapt({ member, records: r, demo }: Payload) {
     status: c.status === "revoked" ? "revoked" : date(c.expires_at) < today() ? "expired" : "valid",
   }));
   return {
-    member, demo: Boolean(demo), fields, lots, requirements, offers, pools, poolAcceptance, pickups, certificates,
+    member, demo: Boolean(demo), fields, lots, requirements, offers, pools, pickups, certificates,
     providers, vehicles, contracts, pledges, notifications: rows("notifications"), payments: rows("payments"),
   };
 }
 
 type State = Omit<ReturnType<typeof adapt>, "member"> & { member: Member | null };
 const initial: State = {
-  member: null, demo: false, fields: [], lots: [], requirements: [], offers: [], pools: [], poolAcceptance: {},
+  member: null, demo: false, fields: [], lots: [], requirements: [], offers: [], pools: [],
   pickups: [], certificates: [], providers: [], vehicles: [], contracts: [], pledges: [], notifications: [], payments: [],
 };
 let state = initial;
@@ -137,6 +132,6 @@ export const actions = {
     mutate(action, action === "counter" ? { id, price } : { id }, "Offer updated"),
   makeOffer: (listing_id: string, requirement_id: string, price: number) =>
     mutate("offer", { listing_id, requirement_id, price, expires_at: new Date(Date.now() + 3 * 86400000).toISOString() }, "Offer sent"),
-  proposePool: (lotIds: string[], requirement_id: string, price: number) =>
-    mutate("pool", { requirement_id, expires_at: new Date(Date.now() + 3 * 86400000).toISOString(), offers: lotIds.map((listing_id) => ({ listing_id, price })) }, "Pooled offers sent"),
+  proposePool: (offers: { listing_id: string; price: number }[], requirement_id: string) =>
+    mutate("pool", { requirement_id, expires_at: new Date(Date.now() + 3 * 86400000).toISOString(), offers }, "Pooled offers sent"),
 };

@@ -59,13 +59,13 @@ function Listings() {
           <h2 className="text-xl">{t("Publish residue")}</h2>
           <div className="mt-4"><VoiceFill form="list" example="Eight tonnes, 16 percent moisture, stored under cover" onFields={onVoice} /></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <SelectField label="Field" icon={MapPin} value={f.field} onChange={(e) => upd("field", e.target.value)}><option value="">Choose a field</option>{fields.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
+            <SelectField label="Field" icon={MapPin} value={f.field} onChange={(e) => upd("field", e.target.value)}><option value="">{t("Choose a field")}</option>{fields.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
             <Field label="Crop" icon={Wheat} value={cap(fields.find((x) => x.id === f.field)?.crop ?? "")} readOnly />
             <Field label="Quantity" icon={Scale} suffix="tonnes" inputMode="decimal" value={f.tonnes} filled={filled.has("tonnes")} onChange={(e) => upd("tonnes", e.target.value)} />
             <Field label="Moisture" icon={Droplets} suffix="%" inputMode="decimal" value={f.moisture} filled={filled.has("moisture")} onChange={(e) => upd("moisture", e.target.value)} hint="Use your moisture meter reading" />
             <fieldset><legend className="mb-1.5 text-sm font-medium">{t("Storage")}</legend>
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">{["covered", "open"].map((storage) => (
-                <button type="button" key={storage} onClick={() => upd("storage", storage)} aria-pressed={f.storage === storage} className={`h-10 rounded-lg text-sm font-medium ${f.storage === storage ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}>{cap(storage)}</button>
+                <button type="button" key={storage} onClick={() => upd("storage", storage)} aria-pressed={f.storage === storage} className={`h-10 rounded-lg text-sm font-medium ${f.storage === storage ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}>{t(cap(storage))}</button>
               ))}</div></fieldset>
             <Field label="Stored since" type="date" max={today()} icon={CalendarClock} value={f.stored_since} filled={filled.has("stored_since")} onChange={(e) => upd("stored_since", e.target.value)} />
           </div>
@@ -93,7 +93,7 @@ function Listings() {
           </section>
         </div>
       </div>
-      <h2 className="mt-10 mb-3 text-xl">My listings</h2>
+      <h2 className="mt-10 mb-3 text-xl">{t("My listings")}</h2>
       <div className="overflow-x-auto rounded-2xl border bg-card"><table className="w-full text-sm">
         <thead className="bg-muted text-left text-muted-foreground"><tr>{["Lot", "Crop", "Quantity", "Moisture", "Storage", "Clear by", "Status"].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{t(h)}</th>)}</tr></thead>
         <tbody>{lots.map((l) => <tr key={l.id} className="border-t"><td className="px-4 py-3 font-medium">{short(l.id)}</td><td className="px-4 py-3">{cap(l.crop)}</td><td className="px-4 py-3">{l.tonnes} t</td>
@@ -101,17 +101,17 @@ function Listings() {
           <td className="px-4 py-3">{l.clearanceDeadlineDays != null ? `${l.clearanceDeadlineDays} days` : "—"}</td><td className="px-4 py-3"><Pill tone="ok">{l.state === "open" ? "Published" : cap(l.state ?? "")}</Pill></td></tr>)}</tbody>
       </table>{!lots.length && <p className="m-4 text-sm text-muted-foreground">Your published lots will appear here.</p>}</div>
       <section className="mt-6 rounded-2xl border bg-card p-6">
-        <h2 className="text-xl">Clean Field Pledge</h2>
+        <h2 className="text-xl">{t("Clean Field Pledge")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">Record when you plan to clear your field. A pledge does not issue a payment or certificate.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <SelectField label="Field" value={pledge.field} onChange={(e) => setPledge({ ...pledge, field: e.target.value })}><option value="">Choose a field</option>{fields.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectField>
+          <SelectField label="Field" value={pledge.field} onChange={(e) => setPledge({ ...pledge, field: e.target.value })}><option value="">{t("Choose a field")}</option>{fields.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectField>
           <Field label="Quantity" inputMode="decimal" suffix="tonnes" value={pledge.tonnes} onChange={(e) => setPledge({ ...pledge, tonnes: e.target.value })} />
           <Field label="Clear by" type="date" min={today()} value={pledge.deadline} onChange={(e) => setPledge({ ...pledge, deadline: e.target.value })} />
         </div>
         <Button className="mt-4" disabled={busy || !pledge.field || !(Number(pledge.tonnes) > 0) || pledge.deadline < today()} onClick={async () => {
           setBusy(true); const saved = await mutate("pledge", { field_id: pledge.field, tonnes: Number(pledge.tonnes), deadline: pledge.deadline }, "Pledge recorded");
           if (saved) setPledge({ field: "", tonnes: "", deadline: "" }); setBusy(false);
-        }}>Record pledge</Button>
+        }}>{t("Record pledge")}</Button>
         {pledges.length > 0 && <ul className="mt-4 space-y-1 text-sm">{pledges.map((item) => <li key={item.id}>{fields.find((f) => f.id === item.field_id)?.name ?? "Field"} · {String(item.tonnes)} t · {String(item.deadline).slice(0, 10)}</li>)}</ul>}
       </section>
     </>

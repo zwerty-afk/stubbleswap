@@ -1,44 +1,79 @@
+import { useTranslate } from "@/lib/stubbleswap/locale";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PageHead, Pill } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { useRequirement } from "@/components/app/RequirementPicker";
-import { actions, useStore } from "@/lib/stubbleswap/store";
-import { inr, matchLot } from "@/lib/stubbleswap/market";
+import { actions, short, useStore, type SavedRequirement } from "@/lib/stubbleswap/store";
+import { inr, matchLot, poolRates, suggestLoad, type Lot } from "@/lib/stubbleswap/market";
 import { meta } from "@/lib/stubbleswap/meta";
 
 export const Route = createFileRoute("/buyer/pools")({ head: () => meta("Pooled purchases", "Group small compatible lots into one bulk purchase."), component: Pools });
 
 function Pools() {
-  const { requirement: req, picker } = useRequirement();
-  const lots = useStore((s) => s.lots); const pools = useStore((s) => s.pools); const acc = useStore((s) => s.poolAcceptance);
-  const small = lots.filter((l) => req && l.tonnes < req.minTonnes && matchLot(l, req).eligible);
-  const [pick, setPick] = useState<string[]>([]); const [price, setPrice] = useState("");
+  const { requirement, picker } = useRequirement();
+  const lots = useStore((s) => s.lots);
+  const pools = useStore((s) => s.pools);
+  return <>
+    <PageHead eyebrow="Pooled purchases" title="Build a truckload from small lots">Find neighbouring lots that fit one load. Offer each farmer a share based on the dry residue they contribute.</PageHead>
+    {picker}
+    {requirement && <PoolBuilder key={requirement.id} requirement={requirement} lots={lots} />}
+    <h2 className="mt-10 mb-3 text-2xl">Your pools</h2>
+    {!pools.length && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Sent offers will appear here.</p>}
+    <div className="space-y-4">{pools.map((pool) => {
+      const accepted = pool.offers.filter((offer) => offer.status === "accepted");
+      return <article key={pool.id} className="rounded-lg border bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl">Pool {short(pool.id)}</h3><Pill tone="warn">{accepted.length}/{pool.offers.length} accepted</Pill></div>
+        <ul className="mt-4 divide-y">{pool.offers.map((offer) => {
+          const round = offer.rounds.at(-1);
+          return <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={offer.id}>
+            <span>Lot {short(offer.lotId)} · {inr(round?.pricePerTonne ?? 0)}/t</span>
+            <Pill tone={offer.status === "accepted" ? "ok" : offer.status === "declined" ? "fire" : "muted"}>{offer.status}</Pill>
+          </li>;
+        })}</ul>
+        <p className="mt-3 text-sm text-muted-foreground">Confirmed so far: {accepted.reduce((total, offer) => total + (offer.rounds.at(-1)?.tonnes ?? 0),0)} t</p>
+      </article>;
+    })}</div>
+  </>;
+}
+
+function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lots: Lot[] }) {
+  const t = useTranslate();
+  const candidates = useMemo(() => lots.filter((lot) => lot.tonnes < requirement.minTonnes && matchLot(lot, requirement).eligible), [lots, requirement]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [price, setPrice] = useState(String(requirement.pricePerTonne));
+  const [capacity, setCapacity] = useState(String(Math.min(14, requirement.minTonnes)));
+  const [byDryWeight, setByDryWeight] = useState(true);
   const [busy, setBusy] = useState(false);
-  if (!req) return <><PageHead eyebrow="Pooled purchases" title="Build one load from nearby lots" />{picker}</>;
-  const total = lots.filter((l) => pick.includes(l.id)).reduce((a, l) => a + l.tonnes, 0);
-  return (
-    <>
-      <PageHead eyebrow="Pooled purchases" title="Build a truckload from small lots">Pick compatible small lots and propose one price per tonne. Each farmer accepts or declines their own part; the pool goes ahead with those who accept.</PageHead>
-      {picker}
-      <section className="rounded-lg border bg-card p-6">
-        <h2 className="text-xl">Small lots that fit {req.id}</h2>
-        <ul className="mt-3 divide-y">{small.map((l) => <li key={l.id}><label className="flex items-center gap-3 py-2.5 text-sm"><input type="checkbox" checked={pick.includes(l.id)} onChange={(e) => setPick(e.target.checked ? [...pick, l.id] : pick.filter((x) => x !== l.id))} />
-          <span className="w-16 font-medium">{l.id}</span><span className="flex-1">{l.farmer} · {l.village}</span><span>{l.tonnes} t · {l.moisturePct}%</span></label></li>)}</ul>
-        <div className="mt-4 flex items-end gap-4 border-t pt-4"><div><p className="text-sm text-muted-foreground">Pool total</p><p className="text-2xl">{total} t <span className="text-sm text-muted-foreground">/ {req.minTonnes} t needed</span></p></div>
-          <label className="text-sm">₹ per tonne<input value={price || String(req.pricePerTonne)} onChange={(e) => setPrice(e.target.value)} className="mt-1 block h-9 w-28 rounded-md border bg-card px-3" /></label>
-          <Button disabled={busy || pick.length < 2 || pick.some((id) => !small.some((lot) => lot.id === id)) || total > req.minTonnes || !(Number(price || req.pricePerTonne) > 0)} onClick={async () => {
-            setBusy(true); if (await actions.proposePool(pick, req.id, Number(price || req.pricePerTonne))) setPick([]); setBusy(false);
-          }}>Propose pool</Button></div>
-      </section>
-      <h2 className="mt-10 mb-3 text-2xl">Your pools</h2>
-      <div className="space-y-4">{pools.map((p) => { const inPool = lots.filter((l) => p.lotIds.includes(l.id)); const agreed = inPool.filter((l) => acc[l.id] === "accepted");
-        return <article key={p.id} className="rounded-lg border bg-card p-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><h3 className="text-xl">{p.id} · {inr(p.pricePerTonne)}/t</h3><Pill tone="warn">{agreed.length}/{inPool.length} accepted</Pill></div>
-          <table className="mt-3 w-full text-sm"><thead className="text-left text-muted-foreground"><tr><th className="py-1 font-medium">Lot</th><th className="font-medium">Farmer</th><th className="font-medium">Tonnes</th><th className="font-medium">Their terms</th><th className="font-medium">Status</th></tr></thead>
-            <tbody>{inPool.map((l) => <tr key={l.id} className="border-t"><td className="py-2">{l.id}</td><td>{l.farmer}</td><td>{l.tonnes} t</td><td>{inr(p.pricePerTonne * l.tonnes)}</td><td><Pill tone={acc[l.id] === "accepted" ? "ok" : acc[l.id] === "declined" ? "fire" : "muted"}>{acc[l.id] ?? "pending"}</Pill></td></tr>)}</tbody></table>
-          <p className="mt-3 text-sm text-muted-foreground">Confirmed so far: {agreed.reduce((a, l) => a + l.tonnes, 0)} t</p>
-        </article>; })}</div>
-    </>
-  );
+  const limit = Math.min(Number(capacity), requirement.minTonnes);
+  const suggested = useMemo(() => limit > 0 ? suggestLoad(candidates, limit) : [], [candidates, limit]);
+  const selected = candidates.filter((lot) => picked.includes(lot.id));
+  const rates = poolRates(selected, Number(price), byDryWeight);
+  const total = selected.reduce((sum, lot) => sum + lot.tonnes, 0);
+
+  return <section className="rounded-lg border bg-card p-6">
+    <h2 className="text-xl">Small lots that fit {requirement.name}</h2>
+    <div className="mt-4 flex flex-wrap items-end gap-3">
+      <label className="text-sm">Truck capacity (t)<input value={capacity} inputMode="decimal" onChange={(e) => setCapacity(e.target.value)} className="mt-1 block h-9 w-28 rounded-md border bg-card px-3" /></label>
+      <Button size="sm" variant="outline" disabled={busy || suggested.length < 2} onClick={() => setPicked(suggested)}>{t("Suggest nearby lots")}</Button>
+    </div>
+    <p className="mt-2 text-xs text-muted-foreground">Suggestions group lots up to 15 km apart within your truck capacity.</p>
+    {!candidates.length && <p className="mt-4 text-sm text-muted-foreground">No eligible small lots for this requirement.</p>}
+    <ul className="mt-3 divide-y">{candidates.map((lot) => <li key={lot.id}><label className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
+      <input type="checkbox" checked={picked.includes(lot.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, lot.id] : picked.filter((id) => id !== lot.id))} />
+      <span className="font-medium">{short(lot.id)}</span><span className="flex-1">{lot.village}</span><span>{lot.tonnes} t · {lot.moisturePct}% moisture</span>
+    </label></li>)}</ul>
+    <div className="mt-4 flex flex-wrap items-end gap-4 border-t pt-4">
+      <div><p className="text-sm text-muted-foreground">Pool total</p><p className="text-2xl">{total} t <span className="text-sm text-muted-foreground">/ {limit || 0} t capacity</span></p></div>
+      <label className="text-sm">Budget ₹ per tonne<input value={price} inputMode="decimal" onChange={(e) => setPrice(e.target.value)} className="mt-1 block h-9 w-28 rounded-md border bg-card px-3" /></label>
+    </div>
+    <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={byDryWeight} onChange={(e) => setByDryWeight(e.target.checked)} /> Split by dry weight</label>
+    <p className="mt-1 text-xs text-muted-foreground">A farmer’s share is based on the tonnes of residue left after estimated water weight.</p>
+    {rates.length > 0 && <ul className="mt-3 space-y-1 text-sm">{rates.map(({ lot, price: rate }) => <li key={lot.id}>{short(lot.id)} · {inr(rate)}/t · {inr(Math.round(lot.tonnes * rate * 100) / 100)} to farmer</li>)}</ul>}
+    <Button className="mt-4" disabled={busy || selected.length < 2 || total > limit || !Number.isFinite(limit) || rates.some(({ price: rate }) => !(rate > 0 && rate <= 1000000))} onClick={async () => {
+      setBusy(true);
+      if (await actions.proposePool(rates.map(({ lot, price: rate }) => ({ listing_id: lot.id, price: rate })),requirement.id)) setPicked([]);
+      setBusy(false);
+    }}>{t("Propose pool")}</Button>
+  </section>;
 }

@@ -12,6 +12,9 @@ import { meta } from "@/lib/stubbleswap/meta";
 
 export const Route = createFileRoute("/buyer/")({ head: () => meta("Priority procurement", "Eligible residue lots that need attention, with the reasons and data timestamps."), component: Priority });
 
+const urgency = (lot: { clearanceDeadlineDays: number | null }, signal?: LiveSignal) =>
+  Math.min(lot.clearanceDeadlineDays ?? Infinity, signal?.days ?? Infinity);
+
 function Priority() {
   const { requirement: req, picker } = useRequirement();
   const lots = useStore((s) => s.lots);
@@ -33,16 +36,16 @@ function Priority() {
   const signals = new Map(current?.signals?.map((signal) => [signal.id, signal]));
   const items = lots.map((lot) => ({ lot, match: matchLot(lot, req), signal: signals.get(lot.id) }))
     .filter((item) => item.match.eligible)
-    .sort((a, b) => (a.signal?.days ?? Infinity) - (b.signal?.days ?? Infinity) || (b.signal?.nearby ?? -1) - (a.signal?.nearby ?? -1) || a.match.distanceKm - b.match.distanceKm);
+    .sort((a, b) => urgency(a.lot, a.signal) - urgency(b.lot, b.signal) || (b.signal?.nearby ?? -1) - (a.signal?.nearby ?? -1) || a.match.distanceKm - b.match.distanceKm);
   const forecasts = items.flatMap(({ signal }) => signal?.rain == null ? [] : [signal.rain]);
   return (
     <>
-      <PageHead eyebrow={member?.name} title="Lots to collect soon">Matching your {cap(req.crop)} order. Lots with the shortest storage window appear first, with nearby thermal activity shown separately.</PageHead>
+      <PageHead eyebrow={member?.name} title="Lots to collect soon">Matching your {cap(req.crop)} order. Lots with upcoming clearance dates or short storage windows appear first. Nearby thermal activity is shown with its source and observation time.</PageHead>
       {picker}
       <StatRow stats={[
         { icon: Layers, label: "Matching lots", value: String(items.length), hint: `Within ${req.radiusKm} km` },
         { icon: Target, label: "Tonnes available", value: `${items.reduce((a, p) => a + p.lot.tonnes, 0)} t`, hint: cap(req.crop) },
-        { icon: AlarmClock, label: "Collect within 3 days", value: current?.signals ? String(items.filter((p) => (p.signal?.days ?? Infinity) <= 3).length) : "—" },
+        { icon: AlarmClock, label: "Collect within 3 days", value: current?.signals ? String(items.filter((p) => urgency(p.lot, p.signal) <= 3).length) : "—" },
         { icon: CloudRain, label: "Highest local rain forecast", value: forecasts.length ? `${Math.max(...forecasts).toFixed(1)} mm` : "—", hint: "OpenWeather · next ~24 hours" },
       ]} />
       {!items.length && <p className="rounded-lg border border-dashed p-5 text-muted-foreground">No matching lots are available for this requirement.</p>}
@@ -51,10 +54,13 @@ function Priority() {
       <ol className="space-y-4">{items.map(({ lot, match, signal }, i) => (
         <li key={lot.id} className="rise overflow-hidden rounded-2xl border bg-card transition hover:shadow-lg" style={{ animationDelay: `${i * 70}ms` }}>
           <div className="p-6">
-            <Pill tone={signal?.days != null && signal.days <= 3 ? "fire" : "muted"}>{signal?.days != null && signal.days <= 3 ? "Collect soon" : "Matching supply"}</Pill>
+            <Pill tone={urgency(lot, signal) <= 3 ? "fire" : "muted"}>{urgency(lot, signal) <= 3 ? "Collect soon" : "Matching supply"}</Pill>
             <h2 className="mt-2 text-xl">{cap(lot.crop)} residue · {lot.tonnes} t <span className="text-base text-muted-foreground">· {lot.village} · {short(lot.id)}</span></h2>
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <Signal icon={Clock} title="Storage window" items={signal?.days == null ? [] : [`Estimated ${signal.days} days until the quality threshold`]} empty="Estimate unavailable" />
+              <Signal icon={Clock} title="Collection timing" items={[
+                ...(lot.clearanceDeadlineDays != null ? [`Field clearance due in ${Math.max(0, lot.clearanceDeadlineDays)} days`] : []),
+                ...(signal?.days != null ? [`Estimated ${signal.days} days until the quality threshold`] : []),
+              ]} empty="Collection timing unavailable" />
               <Signal icon={Flame} tone="fire" title="Nearby thermal detections" items={signal?.nearby ? [`${signal.nearby} detections in the last 24 hours within 25 km`] : []}
                 empty={signal?.nearby === 0 ? "No thermal detections reported within 25 km" : "Detection data unavailable"}
                 foot={signal?.newest ? `${signal.source ?? "NASA FIRMS"} · latest ${formatTime(signal.newest)} IST` : undefined} />

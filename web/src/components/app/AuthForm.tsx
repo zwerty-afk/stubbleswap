@@ -51,12 +51,12 @@ export function AuthForm({ mode, initialRole }: { mode: "signin" | "signup"; ini
         <form className="rise m-auto w-full max-w-md py-10" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <h1 className="text-3xl">{t(up ? "Create your account" : "Welcome back")}</h1>
           <p className="mt-2 text-muted-foreground">{up ? "Choose how you'll use StubbleSwap." : "Sign in to see your offers and pickups."}</p>
-          <fieldset className="mt-7"><legend className="text-sm font-medium">I am a</legend>
+          <fieldset className="mt-7"><legend className="text-sm font-medium">{t("I am a")}</legend>
             <div className="mt-2 grid grid-cols-3 gap-2">{roles.map((r) => (
               <button type="button" key={r.id} onClick={() => setRole(r.id)} aria-pressed={role === r.id}
                 className={`relative rounded-xl border p-3 text-left transition ${role === r.id ? "border-primary bg-accent ring-3 ring-primary/15" : "bg-card hover:border-foreground/20"}`}>
                 {role === r.id && <Check className="absolute top-2 right-2 size-4 text-primary" />}
-                <r.icon className="size-5 text-primary" /><p className="mt-2 text-sm font-semibold">{t(r.label)}</p><p className="text-xs text-muted-foreground">{r.hint}</p>
+                <r.icon className="size-5 text-primary" /><p className="mt-2 text-sm font-semibold">{t(r.label)}</p><p className="text-xs text-muted-foreground">{t(r.hint)}</p>
               </button>))}</div></fieldset>
           <div className="mt-5 space-y-4">
             {up && <Field label={role === "buyer" ? "Company name" : "Full name"} icon={User} required value={v.name} onChange={set("name")} autoComplete={role === "buyer" ? "organization" : "name"} />}
@@ -64,7 +64,7 @@ export function AuthForm({ mode, initialRole }: { mode: "signin" | "signup"; ini
             <Field label="Password" icon={Lock} required type="password" value={v.password} onChange={set("password")} autoComplete={up ? "new-password" : "current-password"} />
             {up && role === "farmer" && <Field label="Village / district" icon={HomeIcon} placeholder="e.g. Rampura, Sangrur" value={v.village} onChange={set("village")} />}
           </div>
-          <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={practice} onChange={(event) => setPractice(event.target.checked)} /> Use a practice account</label>
+          <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={practice} onChange={(event) => setPractice(event.target.checked)} /> {t("Use a practice account")}</label>
           {message && <p role="status" className="mt-4 rounded-xl border bg-muted p-3 text-sm">{message}</p>}
           <button disabled={pending} className="mt-7 h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:brightness-110">{pending ? "Please wait…" : up ? t("Sign up") : t("Sign in")}</button>
           <button type="button" disabled={pending} onClick={() => void submit(true)} className="mt-3 h-12 w-full rounded-xl border bg-card font-semibold text-primary transition hover:bg-accent">Try {roles.find((item) => item.id === role)?.label.toLowerCase()} demo</button>

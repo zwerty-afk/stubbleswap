@@ -1,5 +1,7 @@
+import { useTranslate } from "@/lib/stubbleswap/locale";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { PaymentPanel } from "@/components/app/PaymentPanel";
 import { PageHead } from "@/components/app/AppShell";
 import { Field, SelectField } from "@/components/app/Field";
 import { Timeline } from "@/components/app/Timeline";
@@ -10,6 +12,7 @@ import { meta } from "@/lib/stubbleswap/meta";
 
 export const Route = createFileRoute("/buyer/pickups")({ head: () => meta("Transport & pickups", "Assign transport and track every collection."), component: Pickups });
 function Pickups() {
+  const t = useTranslate();
   const pickups = useStore((s) => s.pickups);
   const contracts = useStore((s) => s.contracts);
   const providers = useStore((s) => s.providers);
@@ -38,7 +41,7 @@ function Pickups() {
         {!providers.length && <p className="mt-3 text-sm text-muted-foreground">No vehicles are registered yet.</p>}
         <Button className="mt-4" disabled={pending || !selected.provider || selected.pickup_date < today()} onClick={async () => {
           setPending(true); await mutate("assign", { contract_id: c.id, ...selected }, "Transport assigned"); setPending(false);
-        }}>Assign pickup</Button>
+        }}>{t("Assign pickup")}</Button>
       </article>;
     })}</div>
     <div className="mt-5 space-y-4">{pickups.map((p) => (
@@ -50,5 +53,6 @@ function Pickups() {
         <Timeline step={p.step} />
         {p.evidence && <p className="mt-4 rounded-md bg-ok px-3 py-2 text-sm text-ok-foreground">Delivery evidence: {p.evidence}</p>}
       </article>))}</div>
+    <PaymentPanel />
   </>);
 }

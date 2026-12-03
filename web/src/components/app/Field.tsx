@@ -6,7 +6,7 @@ export function Field({ label, icon: Icon, hint, suffix, filled, ...props }: Inp
   const t = useTranslate();
   return (
     <label className="group block">
-      <span className="mb-1.5 flex items-center justify-between text-sm font-medium">{t(label)}{filled && <span className="fill-tag rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">Filled by voice</span>}</span>
+      <span className="mb-1.5 flex items-center justify-between text-sm font-medium">{t(label)}{filled && <span className="fill-tag rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">{t("Filled by voice")}</span>}</span>
       <span className={`field-shell flex h-12 items-center gap-3 rounded-xl border bg-card px-3.5 ${filled ? "field-filled" : ""}`}>
         {Icon && <Icon className="size-[18px] shrink-0 text-muted-foreground transition group-focus-within:text-primary" />}
         <input {...props} className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-hidden placeholder:text-muted-foreground/70" />
@@ -21,7 +21,7 @@ export function SelectField({ label, icon: Icon, children, filled, ...props }: R
   const t = useTranslate();
   return (
     <label className="group block">
-      <span className="mb-1.5 flex items-center justify-between text-sm font-medium">{t(label)}{filled && <span className="fill-tag rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">Filled by voice</span>}</span>
+      <span className="mb-1.5 flex items-center justify-between text-sm font-medium">{t(label)}{filled && <span className="fill-tag rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">{t("Filled by voice")}</span>}</span>
       <span className={`field-shell flex h-12 items-center gap-3 rounded-xl border bg-card px-3.5 ${filled ? "field-filled" : ""}`}>
         {Icon && <Icon className="size-[18px] shrink-0 text-muted-foreground transition group-focus-within:text-primary" />}
         <select {...props} className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-hidden">{children}</select>

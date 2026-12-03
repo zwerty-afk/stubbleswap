@@ -44,9 +44,12 @@ test("PostGIS migrations enforce a private, permission-scoped collection lifecyc
     await authenticate(ids.other);
     assert.equal((await pg.query("select id from fields")).rows.length,0);
     assert.equal((await pg.query("select id from market_supply()")).rows.length,0);
+    assert.equal((await pg.query("select id from dispatch_lots()")).rows.length,0);
     await assert.rejects(workflow("list",{field_id:field,tonnes:1,moisture:0}));
     await authenticate(ids.buyer);
     assert.equal((await pg.query("select id from market_supply()")).rows[0].id,listing);
+    const dispatchLot=(await pg.query("select id,clearance_deadline::text as clearance_deadline from dispatch_lots()")).rows[0];
+    assert.deepEqual(dispatchLot,{id:listing,clearance_deadline:day(6)});
     assert.equal((await pg.query("select id from fields")).rows.length,0);
     const requirement=(await pg.query("insert into requirements(name,place,crop,lat,lon,tonnes,max_moisture,radius_km,price,deadline) values('Test buyer','Nashik, Maharashtra','Rice',19.96,73.70,8,20,45,2000,$1) returning id",[day(7)])).rows[0].id;
     const bid=await workflow("offer",{listing_id:listing,requirement_id:requirement,price:2000,expires_at:new Date(Date.now()+86400000).toISOString()});
@@ -78,6 +81,7 @@ test("PostGIS migrations enforce a private, permission-scoped collection lifecyc
     assert.equal(publicRecord.status,"verified");
     assert.deepEqual(Object.keys(publicRecord).sort(),["expires_at","id","issued_at","public_summary","status"]);
     await assert.rejects(pg.query("select * from certificates"));
+    await assert.rejects(pg.query("select * from dispatch_lots()"));
     await pg.exec("reset role;");
     await pg.query("update payments set order_id='order_sql_test',state='created' where contract_id=$1",[contract]);
     await pg.exec("set role service_role;");

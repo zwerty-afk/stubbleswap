@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { PageHead, Pill } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { useRequirement } from "@/components/app/RequirementPicker";
-import { actions, short, useStore, type SavedRequirement } from "@/lib/stubbleswap/store";
+import { actions, hasActiveOffer, short, useStore, type SavedRequirement } from "@/lib/stubbleswap/store";
 import { inr, matchLot, poolRates, suggestLoad, type Lot } from "@/lib/stubbleswap/market";
 import { meta } from "@/lib/stubbleswap/meta";
 
@@ -39,13 +39,19 @@ function Pools() {
 
 function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lots: Lot[] }) {
   const t = useTranslate();
-  const candidates = useMemo(() => lots.filter((lot) => lot.tonnes < requirement.minTonnes && matchLot(lot, requirement).eligible), [lots, requirement]);
+  const offers = useStore((state) => state.offers);
+  const candidates = useMemo(() => {
+    const active = new Set(offers.filter(hasActiveOffer).map((offer) => offer.lotId));
+    return lots.filter((lot) => !active.has(lot.id) && lot.tonnes < requirement.minTonnes && matchLot(lot, requirement).eligible);
+  }, [lots, offers, requirement]);
+  const committed = offers.filter((offer) => offer.requirementId === requirement.id && offer.status === "accepted")
+    .reduce((sum, offer) => sum + (offer.rounds.at(-1)?.tonnes ?? 0), 0);
   const [picked, setPicked] = useState<string[]>([]);
   const [price, setPrice] = useState(String(requirement.pricePerTonne));
   const [capacity, setCapacity] = useState(String(Math.min(14, requirement.minTonnes)));
   const [byDryWeight, setByDryWeight] = useState(true);
   const [busy, setBusy] = useState(false);
-  const limit = Math.min(Number(capacity), requirement.minTonnes);
+  const limit = Math.max(0, Math.min(Number(capacity), requirement.minTonnes - committed));
   const suggested = useMemo(() => limit > 0 ? suggestLoad(candidates, limit) : [], [candidates, limit]);
   const selected = candidates.filter((lot) => picked.includes(lot.id));
   const rates = poolRates(selected, Number(price), byDryWeight);
@@ -72,7 +78,7 @@ function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lot
     {rates.length > 0 && <ul className="mt-3 space-y-1 text-sm">{rates.map(({ lot, price: rate }) => <li key={lot.id}>{short(lot.id)} · {inr(rate)}/t · {inr(Math.round(lot.tonnes * rate * 100) / 100)} to farmer</li>)}</ul>}
     <Button className="mt-4" disabled={busy || selected.length < 2 || total > limit || !Number.isFinite(limit) || rates.some(({ price: rate }) => !(rate > 0 && rate <= 1000000))} onClick={async () => {
       setBusy(true);
-      if (await actions.proposePool(rates.map(({ lot, price: rate }) => ({ listing_id: lot.id, price: rate })),requirement.id)) setPicked([]);
+      if (await actions.proposePool(rates.map(({ lot, price: rate }) => ({ listing_id: lot.id, price: rate })),requirement)) setPicked([]);
       setBusy(false);
     }}>{t("Propose pool")}</Button>
   </section>;

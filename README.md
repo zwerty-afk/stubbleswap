@@ -17,7 +17,7 @@ The public calculator works without credentials. MapTiler supplies nationwide lo
 
 ## Demo login
 
-Enable demos with `STUBBLE_DEMO_AUTH=1`. On Vercel, also set `DEMO_SESSION_SECRET` to a random server secret. Choose a role under **Try a demo** on the sign-in or account creation screen. The workspace opens without an email or password. Demo records and payments are isolated from real accounts. Local demo records persist in `.demo-auth/`. Hosted demo records can reset when the server restarts.
+Enable demos with `STUBBLE_DEMO_AUTH=1`. On Vercel, also set `DEMO_SESSION_SECRET` to a random server secret and configure `SUPABASE_SERVICE_ROLE_KEY` for private demo storage. Choose a role under **Try a demo** on the sign-in or account creation screen. The workspace opens without an email or password. Demo records and payments are isolated from real accounts. Local demo records persist in `.demo-auth/`. Hosted demo records survive reloads and expire a day after the last save.
 
 ## Supabase setup
 
@@ -33,7 +33,7 @@ set role = 'admin'
 where id = 'YOUR_VERIFIED_AUTH_USER_UUID'::uuid;
 ```
 
-The profile trigger creates profiles for accounts registered after migration. The final migration backfills profiles for existing accounts that already have a farmer, buyer, or logistics role in their signup metadata. Check whether PostGIS was already installed elsewhere before applying the first migration. No demo users are created.
+The profile trigger creates profiles for accounts registered after migration. The existing-profile migration backfills profiles for existing accounts that already have a farmer, buyer, or logistics role in their signup metadata. Check whether PostGIS was already installed elsewhere before applying the first migration. No demo users are created.
 
 ## AI assistant
 

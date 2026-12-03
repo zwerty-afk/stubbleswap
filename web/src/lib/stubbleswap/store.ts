@@ -59,7 +59,7 @@ function adapt({ member, records: r, demo }: Payload) {
       rounds.unshift({ by: bid.proposed_by === bid.farmer ? "farmer" : "buyer", pricePerTonne: Number(bid.price), tonnes: qty, at: String(bid.created_at) });
     }
     return {
-      id: b.id, lotId, buyer: b.buyer === member.id ? member.name : reqById.get(String(b.requirement_id))?.name ?? "Buyer",
+      id: b.id, lotId, requirementId: String(b.requirement_id), buyer: b.buyer === member.id ? member.name : reqById.get(String(b.requirement_id))?.name ?? "Buyer",
       status: b.state === "accepted" || b.state === "declined" ? b.state : Date.parse(String(b.expires_at)) <= Date.now() ? "expired" : b.proposed_by === member.id ? "countered" : "pending",
       rounds, expiresInDays, terms: "Pickup date agreed after acceptance", poolId,
     };
@@ -125,13 +125,20 @@ export async function mutate(action: string, body: unknown, message?: string) {
   }
 }
 
+export const hasActiveOffer = (offer: Offer) => offer.status === "pending" || offer.status === "countered";
+
+export function offerExpiry(deadline: string) {
+  const end = Date.parse(deadline + "T23:59:59+05:30");
+  return new Date(Math.min(Date.now() + 3 * 86400000, end)).toISOString();
+}
+
 export const actions = {
   addField: (f: { name: string; place: string; acres: number; crop: Crop; lat: number; lon: number; harvest_date: string }) =>
     mutate("fields", { ...f, crop: cap(f.crop) }, "Field added"),
   respond: (id: string, action: "accept" | "decline" | "counter", price?: number) =>
     mutate(action, action === "counter" ? { id, price } : { id }, "Offer updated"),
-  makeOffer: (listing_id: string, requirement_id: string, price: number) =>
-    mutate("offer", { listing_id, requirement_id, price, expires_at: new Date(Date.now() + 3 * 86400000).toISOString() }, "Offer sent"),
-  proposePool: (offers: { listing_id: string; price: number }[], requirement_id: string) =>
-    mutate("pool", { requirement_id, expires_at: new Date(Date.now() + 3 * 86400000).toISOString(), offers }, "Pooled offers sent"),
+  makeOffer: (listing_id: string, requirement: SavedRequirement, price: number) =>
+    mutate("offer", { listing_id, requirement_id: requirement.id, price, expires_at: offerExpiry(requirement.deadline) }, "Offer sent"),
+  proposePool: (offers: { listing_id: string; price: number }[], requirement: SavedRequirement) =>
+    mutate("pool", { requirement_id: requirement.id, expires_at: offerExpiry(requirement.deadline), offers }, "Pooled offers sent"),
 };

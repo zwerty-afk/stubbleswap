@@ -46,7 +46,7 @@ test("national live endpoints return current observations when enabled",async({r
   await page.getByRole("textbox",{name:"Village, district or city"}).fill("Nashik");
   await page.getByRole("button",{name:"Find place"}).click();
   await page.getByRole("button",{name:/Nashik.*India/}).first().click();
-  await expect(page.getByText("OpenWeather ·", {exact:false})).toBeVisible({timeout:35000});
+  await expect(page.getByText(/mm rain forecast.*OpenWeather/)).toBeVisible({timeout:35000});
 });
 
 test("Login and AI assistant routes work from the calculator header",async({page,isMobile})=>{

@@ -70,7 +70,7 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {
       if(!input.success)throw new ProviderError("Check the proposed load and offer expiry.",400);
       if(demo)return Response.json({id:await demoWorkflow(demo,action,input.data)});
       const result=await hosted!.client.rpc("offer_pool",{p:input.data});
-      if(result.error)throw new ProviderError("These lots could not all be offered. Refresh the available supply.",409);
+      if(result.error)throw new ProviderError(result.error.code==="P0001"?result.error.message:"These lots could not all be offered. Refresh the available supply.",409);
       return Response.json({id:result.data});
     }
     if(action==="advisor") {

@@ -15,11 +15,12 @@ export async function seedDemoWorkspace(tx:Transaction,member:WorkspaceData["mem
   }
   await tx.query("UPDATE public.profiles SET role='admin' WHERE id=$1",[people.admin]);
 
-  async function run(role:keyof typeof people,action:string,payload:unknown){
-    await tx.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[people[role]]);
+  async function runAs(actor:string,action:string,payload:unknown){
+    await tx.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[actor]);
     const {rows:[result]}=await tx.query<{id:string}>("SELECT public.workflow($1,$2::jsonb) AS id",[action,JSON.stringify(payload)]);
     return result.id;
   }
+  const run=(role:keyof typeof people,action:string,payload:unknown)=>runAs(people[role],action,payload);
   const {rows:[dates]}=await tx.query<{stored:string;pickup:string;deadline:string;expires:string}>(
     "SELECT (current_date-9)::text AS stored,(current_date+2)::text AS pickup,(current_date+14)::text AS deadline,to_char((now()+interval '3 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS expires"
   );
@@ -34,13 +35,16 @@ export async function seedDemoWorkspace(tx:Transaction,member:WorkspaceData["mem
 
   for(const [label,tonnes,moisture,status] of [
     ["North field",5,18,"offered"],["Canal field",6,15,"assigned"],
-    ["East field",4,12,"completed"],["Orchard edge",3,16,"available"],
+    ["East field",4,12,"completed"],["Orchard edge",3,16,"available"],["River plot",4,12,"available"],
   ] as const){
+    const separateFarmer=status==="available"&&member.role==="buyer";
+    const fieldOwner=separateFarmer?randomUUID():people.farmer;
+    if(separateFarmer)await tx.query("INSERT INTO auth.users VALUES ($1,$2::jsonb)",[fieldOwner,JSON.stringify({name:"Demo · "+label+" farm",role:"farmer"})]);
     const {rows:[field]}=await tx.query<{id:string}>(`
       INSERT INTO public.fields(owner,name,place,crop,acres,harvest_date,lat,lon)
       VALUES ($1,$2,'Nashik, Maharashtra','Rice',3,$3,20.02,73.81) RETURNING id
-    `,[people.farmer,"Demo · "+label,dates.stored]);
-    const listing=await run("farmer","list",{field_id:field.id,tonnes,moisture,stored_since:dates.stored,storage_cover:status==="offered"?"open":"covered"});
+    `,[fieldOwner,"Demo · "+label,dates.stored]);
+    const listing=await runAs(fieldOwner,"list",{field_id:field.id,tonnes,moisture,stored_since:dates.stored,storage_cover:status==="offered"?"open":"covered"});
     if(status==="available")continue;
     await run("farmer","pledge",{field_id:field.id,tonnes,deadline:dates.deadline});
     const bid=await run("buyer","offer",{listing_id:listing,requirement_id:requirement.id,price:2350,expires_at:dates.expires});

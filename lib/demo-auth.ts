@@ -48,7 +48,10 @@ export async function demoSignIn(input:{email:string;password:string;name?:strin
   if(process.env.VERCEL){
     const role=input.role ?? "farmer";
     if(!["farmer","buyer","logistics","admin"].includes(role))throw new ProviderError("Choose a demo role.",400);
-    const payload=Buffer.from(JSON.stringify({id:randomUUID(),name:input.name||"Demo visitor",role,expires:Date.now()+day*1000})).toString("base64url");
+    const account=createHmac("sha256",process.env.DEMO_SESSION_SECRET!)
+      .update(JSON.stringify([input.email.toLowerCase(),input.password,role])).digest("hex");
+    const id=[account.slice(0,8),account.slice(8,12),"4"+account.slice(13,16),"8"+account.slice(17,20),account.slice(20,32)].join("-");
+    const payload=Buffer.from(JSON.stringify({id,name:input.name||"Demo visitor",role,expires:Date.now()+day*1000})).toString("base64url");
     const signature=createHmac("sha256",process.env.DEMO_SESSION_SECRET!).update(payload).digest("base64url");
     (await cookies()).set(cookieName,payload+"."+signature,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:day});
     return;

@@ -6,14 +6,17 @@ import { postgis } from "@electric-sql/pglite-postgis";
 import {seedDemoWorkspace} from "./demo-seed";
 import { demoDataDirectory } from "./demo-auth";
 import { ProviderError } from "./provider";
+import { captureDemoState, restoreDemoState } from "./demo-state";
+import { readDemoState, saveDemoState } from "./demo-storage";
 import { collectionsByRole, type WorkspaceData, type Row } from "./workspace";
 
 type Member=WorkspaceData["member"];
 let opening:Promise<PGlite>|undefined;
 
 async function open(){
-  await mkdir(demoDataDirectory(),{recursive:true});
-  const pg=await PGlite.create(join(demoDataDirectory(),"workspace"),{extensions:{postgis}});
+  const hosted=Boolean(process.env.VERCEL);
+  if(!hosted)await mkdir(demoDataDirectory(),{recursive:true});
+  const pg=await PGlite.create(hosted ? "memory://" : join(demoDataDirectory(),"workspace"),{extensions:{postgis}});
   try {
     await pg.exec(`
       CREATE SCHEMA IF NOT EXISTS demo_meta;
@@ -56,16 +59,27 @@ async function open(){
   }
 }
 
-async function withMember<T>(member:Member,run:(tx:Transaction)=>Promise<T>){
+async function withMember<T>(member:Member,run:(tx:Transaction)=>Promise<T>,write=false){
   opening??=open().catch(error=>{opening=undefined;throw error;});
-  return (await opening).transaction(async tx=>{
-    await tx.query("INSERT INTO auth.users VALUES ($1,$2::jsonb) ON CONFLICT DO NOTHING",[member.id,JSON.stringify(member)]);
-    if(member.role==="admin")await tx.query("UPDATE public.profiles SET role='admin' WHERE id=$1",[member.id]);
-    await seedDemoWorkspace(tx,member);
-    await tx.exec("SET LOCAL ROLE authenticated");
-    await tx.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[member.id]);
-    return run(tx);
-  });
+  const pg=await opening;
+  const hosted=Boolean(process.env.VERCEL);
+  for(let attempt=0;attempt<4;attempt++){
+    const saved=hosted ? await readDemoState(member.id) : null;
+    const { result, snapshot }=await pg.transaction(async tx=>{
+      if(hosted)await restoreDemoState(tx,saved?.snapshot);
+      await tx.query("INSERT INTO auth.users VALUES ($1,$2::jsonb) ON CONFLICT DO NOTHING",[member.id,JSON.stringify(member)]);
+      if(member.role==="admin")await tx.query("UPDATE public.profiles SET role='admin' WHERE id=$1",[member.id]);
+      await seedDemoWorkspace(tx,member);
+      await tx.exec("SET LOCAL ROLE authenticated");
+      await tx.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[member.id]);
+      const result=await run(tx);
+      await tx.exec("RESET ROLE");
+      const snapshot=hosted&&(write||!saved) ? await captureDemoState(tx) : null;
+      return {result,snapshot};
+    });
+    if(!snapshot||await saveDemoState(member.id,saved?.version??0,snapshot))return result;
+  }
+  throw new ProviderError("Your demo workspace changed during this request. Please retry.",409);
 }
 
 export function demoWorkspace(member:Member):Promise<WorkspaceData>{
@@ -82,7 +96,8 @@ export function demoWorkspace(member:Member):Promise<WorkspaceData>{
       records.supply=(await tx.query<Row>("SELECT * FROM public.dispatch_lots()")).rows;
       records.providers=(await tx.query<Row>("SELECT * FROM public.logistics_directory()")).rows;
     }
-    return {member,records};
+    const own=(await tx.query<{name:string}>("SELECT name FROM public.profiles WHERE id=$1",[member.id])).rows[0];
+    return {member:{...member,name:own?.name??member.name},records};
   });
 }
 
@@ -97,7 +112,7 @@ export function demoInsert(member:Member,table:keyof typeof inputColumns,input:R
     const parameters=columns.map((_,index)=>"$"+(index+1)).join(",");
     const {rows}=await tx.query<{id:string}>(`INSERT INTO public.${table} (${columns.join(",")}) VALUES (${parameters}) RETURNING id`,columns.map(column=>input[column]));
     return rows[0].id;
-  });
+  },true);
 }
 
 export function demoWorkflow(member:Member,action:string,input:unknown){
@@ -111,7 +126,7 @@ export function demoWorkflow(member:Member,action:string,input:unknown){
       ?await tx.query<{id:string}>("SELECT public.offer_pool($1::jsonb) as id",[payload])
       :await tx.query<{id:string}>("SELECT public.workflow($1,$2::jsonb) as id",[action,payload]);
     return result.rows[0].id;
-  });
+  },true);
 }
 
 export function demoBidHistory(member:Member,id:string){
@@ -138,7 +153,7 @@ export function demoPayment(member:Member,contract:string,purpose:string){
     await tx.query("SELECT public.record_payment_event($1,$2,$3,'payment.captured',$4,'INR')",
       [randomUUID(),order,"demo_payment_"+randomUUID(),payment.amount_paise]);
     return Number(payment.amount_paise);
-  });
+  },true);
 }
 
 export function demoCertificate(member:Member,id:string){

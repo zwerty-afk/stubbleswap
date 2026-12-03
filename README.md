@@ -37,13 +37,13 @@ The profile trigger creates profiles for accounts registered after migration. Th
 
 ## AI assistant
 
-Select **AI assistant** in the header and log in. Set `GEMINI_API_KEY` in `.env.local` and restart the app to enable answers. The default model is Gemini 3.5 Flash-Lite. The assistant uses selected records from the signed-in workspace and available rain forecast context. It answers in English, Hindi or Punjabi. The app supplies these records at request time. No custom model is trained. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
+Open **Ask Saathi** from your workspace. Set `GEMINI_API_KEY` in `.env.local` and restart the app to enable answers. The default model is Gemini 3.5 Flash-Lite. The assistant uses selected records from the signed-in workspace and available rain forecast context. It answers in English, Hindi or Punjabi. The app supplies these records at request time. No custom model is trained. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
 
 ## Voice fill and priority procurement
 
-In the farmer workspace, choose **Fill by speaking** on a field or residue form. Sarvam transcribes the recording, then Gemini suggests form values. Review the fields and select the location before saving.
+Choose **Or fill by voice** on a farmer field or listing form, or on the buyer requirement form. Sarvam transcribes the recording, then Gemini suggests form values. Review the fields and select the location before saving.
 
-In the buyer workspace, choose a procurement requirement and select **Check live conditions**. Sort compatible lots by storage urgency, nearby thermal detections or distance. The card shows sources and available observation times. Thermal detections are regional context.
+In the buyer workspace, select a requirement in **Priority procurement**. Compatible lots are ordered by clearance date and estimated storage window. The card shows sources and available observation times. Thermal detections are regional context.
 
 ## Environment variables
 
@@ -58,7 +58,7 @@ In the buyer workspace, choose a procurement requirement and select **Check live
 | `ROUTING_BASE_URL` | An HTTPS OSRM instance with India road coverage, including any base path |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Server-side Google AI Studio API key and optional Gemini model override |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Test Mode checkout and signed webhooks |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only gateway payment updates |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only demo snapshots and gateway payment updates |
 | `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` | Reserved for future authenticated raster processing. Public catalogue search does not use them |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET` | Reserved for a future background delivery pipeline. Auth email can be configured via Supabase SMTP now |
 

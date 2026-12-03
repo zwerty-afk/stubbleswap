@@ -1,4 +1,5 @@
 import {randomUUID} from "node:crypto";
+import {captureDemoState,restoreDemoState} from "../lib/demo-state.ts";
 import {seedDemoWorkspace} from "../lib/demo-seed.ts";
 import assert from "node:assert/strict";
 import {readFile,readdir} from "node:fs/promises";
@@ -96,6 +97,21 @@ test("PostGIS migrations enforce a private, permission-scoped collection lifecyc
     await pg.exec("reset role; set role anon;");
     assert.equal((await pg.query("select status from certificate_public($1)",[cert])).rows[0].status,"revoked");
     await pg.exec("reset role; create schema demo_meta; create table demo_meta.sample_profiles(id uuid primary key)");
+    await assert.rejects(pg.exec("set role anon; select snapshot from public.demo_snapshots"));
+    await pg.exec("reset role");
+    const demoMember=randomUUID();
+    await pg.transaction(tx=>seedDemoWorkspace(tx,{id:demoMember,name:"Snapshot visitor",role:"farmer"}));
+    const snapshot=await pg.transaction(captureDemoState);
+    await pg.exec("set role service_role");
+    assert.equal((await pg.query("select save_demo_snapshot($1,0,$2::jsonb) as saved",[demoMember,JSON.stringify(snapshot)])).rows[0].saved,true);
+    assert.equal((await pg.query("select save_demo_snapshot($1,0,$2::jsonb) as saved",[demoMember,JSON.stringify(snapshot)])).rows[0].saved,false);
+    await pg.exec("reset role");
+    await pg.transaction(tx=>restoreDemoState(tx,snapshot));
+    const restored=await pg.transaction(captureDemoState);
+    for(const [table,records] of Object.entries(snapshot)){
+      assert.deepEqual(restored[table].map(record=>JSON.stringify(record)).sort(),records.map(record=>JSON.stringify(record)).sort(),table);
+    }
+
     for(const role of ["farmer","buyer","logistics","admin"]){
       const person={id:randomUUID(),name:"Seed smoke test",role};
       await pg.transaction(tx=>seedDemoWorkspace(tx,person));

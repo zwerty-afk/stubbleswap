@@ -58,7 +58,8 @@ export async function sarvamAnswer(member: string, input: unknown, instructions:
 export async function transcribe(member: string, audio: File, language: VoiceLanguage, translate = false) {
   limitSarvam(member, "record");
   const body = new FormData();
-  body.set("file", audio);
+  const contentType = audio.type.split(";")[0];
+  body.set("file", contentType === audio.type ? audio : new File([audio], audio.name, { type: contentType }));
   body.set("model", "saaras:v4");
   body.set("mode", translate ? "translate" : "transcribe");
   body.set("language_code", languageCode(language));

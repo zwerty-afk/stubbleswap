@@ -8,6 +8,7 @@ import {profile} from "@/lib/workspace";
 
 const language=z.enum(["en","hi","pa"]);
 const contracts={
+  requirements:z.object({crop:z.enum(crops).optional(),tonnes:z.number().positive().max(100000).optional(),max_moisture:z.number().min(0).max(100).optional(),radius_km:z.number().positive().max(2500).optional(),price:z.number().positive().max(1000000).optional()}),
   fields:z.object({name:z.string().min(1).max(100).optional(),crop:z.enum(crops).optional(),acres:z.number().positive().max(100000).optional(),harvest_date:z.iso.date().optional()}),
   list:z.object({tonnes:z.number().positive().max(100000).optional(),moisture:z.number().min(0).max(100).optional(),storage_cover:z.enum(["open","covered"]).optional(),stored_since:z.iso.date().optional()}),
 };
@@ -20,14 +21,15 @@ export async function POST(req:Request){
     const demo=await demoAccount();
     const hosted=demo?null:await session();
     const member=demo??await profile(hosted!.client,hosted!.user.id);
-    if(member.role!=="farmer")throw new ProviderError("Voice fill is available in the farmer workspace.",403);
-    const key=credential("SARVAM_API_KEY");
+
     if(Number(req.headers.get("content-length"))>3_100_000)throw new ProviderError("The recording is too large.",413);
     const form=await req.formData();
     const lang=language.safeParse(form.get("language"));
     const action=form.get("action");
     const audio=form.get("audio");
-    if(!lang.success||(action!=="fields"&&action!=="list")||!(audio instanceof File)||!audio.size||audio.size>3_000_000||!/^audio\/(webm|mp4|ogg|wav|mpeg|x-wav|aac)(;|$)/i.test(audio.type))throw new ProviderError("Send a short supported audio recording.",400);
+    if(!lang.success||(action!=="fields"&&action!=="list"&&action!=="requirements")||!(audio instanceof File)||!audio.size||audio.size>3_000_000||!/^audio\/(webm|mp4|ogg|wav|mpeg|x-wav|aac)(;|$)/i.test(audio.type))throw new ProviderError("Send a short supported audio recording.",400);
+    if (member.role !== (action === "requirements" ? "buyer" : "farmer")) throw new ProviderError("This voice form is unavailable for your role.",403);
+    const key=credential("SARVAM_API_KEY");
     const now=Date.now();
     for(const [id,limit] of limits)if(limit.until<=now)limits.delete(id);
     for(const [id,max] of [[member.id,4],["global",20]] as const){

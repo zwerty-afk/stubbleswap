@@ -3,7 +3,7 @@ import { applicationOrigin, db, sameOrigin } from "@/lib/supabase";
 import { demoSignIn, demoSignOut, startDemo } from "@/lib/demo-auth";
 import { failure, ProviderError } from "@/lib/provider";
 
-const account = z.object({email:z.email(),password:z.string().min(1).max(128),name:z.string().trim().min(2).max(100).optional(),role:z.enum(["farmer","buyer","logistics","admin"]).optional(),assistant:z.boolean().optional(),demo:z.boolean().optional()});
+const account = z.object({email:z.email(),password:z.string().min(1).max(128),name:z.string().trim().min(2).max(100).optional(),role:z.enum(["farmer","buyer","logistics","admin"]).optional(),assistant:z.boolean().optional(),village:z.string().trim().max(160).optional(),demo:z.boolean().optional()});
 export async function POST(req: Request, ctx: {params: Promise<{action:string}>}) {
   try {
     sameOrigin(req);
@@ -29,12 +29,12 @@ export async function POST(req: Request, ctx: {params: Promise<{action:string}>}
       return Response.json({signedIn:true,demo:true});
     }
     const client=await db();
-    const {email,password,name,role,assistant} = input.data;
+    const {email,password,name,role,assistant,village} = input.data;
     if (action === "register") {
       if (!name || !role || role==="admin" || password.length < 8) throw new ProviderError("Enter your name and role, and choose a password of at least eight characters.",400);
       const confirmUrl=new URL("/auth/confirm",applicationOrigin(req));
       if(assistant)confirmUrl.searchParams.set("assistant","1");
-      const {data,error} = await client.auth.signUp({email,password,options:{data:{name,role},emailRedirectTo:confirmUrl.href}});
+      const {data,error} = await client.auth.signUp({email,password,options:{data:{name,role,village},emailRedirectTo:confirmUrl.href}});
       if(error){
         if(error.code==="email_address_not_authorized") {
           throw new ProviderError("Public signup is waiting for confirmation email setup. Existing verified accounts can still log in.",503);
@@ -43,6 +43,7 @@ export async function POST(req: Request, ctx: {params: Promise<{action:string}>}
         if(error.code==="weak_password"||error.code==="email_address_invalid")throw new ProviderError("Use a valid email address and a stronger password.",400);
         throw new ProviderError("Registration is temporarily unavailable. Please try again shortly.",503);
       }
+      if(data.session)await demoSignOut();
       return Response.json({signedIn:!!data.session});
     }
     const {error} = await client.auth.signInWithPassword({email,password});

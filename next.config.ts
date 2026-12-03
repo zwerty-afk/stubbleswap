@@ -1,8 +1,23 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
   outputFileTracingIncludes: {"/*": ["./supabase/migrations/**/*.sql", "./node_modules/@electric-sql/pglite*/**/*"]},
   serverExternalPackages: ["@electric-sql/pglite","@electric-sql/pglite-postgis"],
+  async redirects() {
+    return [
+      { source: "/sign-in", destination: "/signin", permanent: false },
+      { source: "/workspace/demo", destination: "/signin", permanent: false },
+    ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: ["/", "/signin", "/signup", "/verify", "/intelligence", "/farmer/:path*", "/buyer/:path*", "/transport/:path*"]
+        .map(source => ({ source, destination: "/ui/index.html" })),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [{ source: "/:path*", headers: [
       { key:"X-Content-Type-Options", value:"nosniff" },

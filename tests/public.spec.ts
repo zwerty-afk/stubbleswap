@@ -2,12 +2,12 @@ import {expect,test} from "@playwright/test";
 
 test("farmer and buyer entry points select the correct account role",async({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{level:1})).toHaveText("A better future for every harvest.");
-  await page.getByRole("link",{name:"I’m a farmer"}).click();
-  await expect(page.getByLabel("I am joining as")).toHaveValue("farmer");
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Sell your crop residue. Don't burn it.");
+  await page.getByRole("link",{name:"Start selling"}).click();
+  await expect(page.getByRole("button",{name:/^Farmer/})).toHaveAttribute("aria-pressed","true");
   await page.goto("/");
-  await page.getByRole("link",{name:"I’m a buyer"}).click();
-  await expect(page.getByLabel("I am joining as")).toHaveValue("buyer");
+  await page.getByRole("link",{name:"Start buying"}).click();
+  await expect(page.getByRole("button",{name:/^Buyer/})).toHaveAttribute("aria-pressed","true");
 });
 
 test("farmer calculator works and keeps the chosen language during navigation",async({page})=>{
@@ -25,7 +25,7 @@ test("farmer calculator works and keeps the chosen language during navigation",a
 
 test("certificate registry rejects incorrectly formatted input",async({page})=>{
   await page.goto("/verify");
-  await page.getByLabel("Certificate ID").fill("wrong");
+  await page.getByLabel("Reference number").fill("wrong");
   await page.getByRole("button",{name:"Check certificate"}).click();
   await expect(page.locator("p[role=alert]")).toContainText("Enter the certificate ID");
 });
@@ -44,7 +44,7 @@ test("national live endpoints return current observations when enabled",async({r
   expect((await weather.json()).source).toBe("OpenWeather");
   await page.goto("/intelligence");
   await page.getByRole("textbox",{name:"Village, district or city"}).fill("Nashik");
-  await page.getByRole("button",{name:"Search locations"}).click();
+  await page.getByRole("button",{name:"Find place"}).click();
   await page.getByRole("button",{name:/Nashik.*India/}).first().click();
   await expect(page.getByText("OpenWeather ·", {exact:false})).toBeVisible({timeout:35000});
 });
@@ -54,6 +54,6 @@ test("Login and AI assistant routes work from the calculator header",async({page
   if(isMobile) await page.getByRole("button",{name:"Open menu"}).click();
   await expect(page.getByRole("link",{name:"Login",exact:true})).toHaveAttribute("href","/sign-in");
   await page.getByRole("link",{name:"AI assistant",exact:true}).click();
-  await expect(page).toHaveURL(/\/sign-in\?assistant=1$/);
-  await expect(page.getByText("Sign in to open the AI assistant.")).toBeVisible();
+  await expect(page).toHaveURL(/\/signin\?assistant=1$/);
+  await expect(page.getByRole("heading",{name:"Welcome back"})).toBeVisible();
 });

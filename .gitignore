@@ -17,3 +17,6 @@ mobile/android/build/
 *.apk
 *.idsig
 *.keystore
+
+/public/ui/
+/web/src/routeTree.gen.ts

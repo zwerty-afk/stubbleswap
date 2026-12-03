@@ -11,6 +11,8 @@ The Next.js application has English, Hindi and Punjabi public entry points and c
 3. Apply the Supabase migrations and configure Auth as described below.
 4. Run `npm run dev` and open the address printed by Next.js. For a production-mode check, run `npm run build && npm start`.
 
+The landing page, account screens and role workspaces are in `web/src`. The build compiles them into the same deployment as the Next.js API routes. Use `npm run build:ui` after editing the UI while Next.js is running.
+
 The public calculator works without credentials. MapTiler supplies nationwide location search and satellite tiles. Leaflet renders them without a GPU and switches to OpenStreetMap if tiles fail. The bundled India outline remains selectable when both tile providers are unavailable. NASA FIRMS and OpenWeather have separate unavailable states. The Copernicus catalogue is public. Missing credentials and network errors leave unavailable features without fabricated data.
 
 ## Demo login

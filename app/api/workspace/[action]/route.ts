@@ -10,12 +10,34 @@ import { advice } from "@/lib/domain";
 export async function GET(_req:Request,ctx:{params:Promise<{action:string}>}) {
   try {
     const {action}=await ctx.params;
-    if(action!=="data") throw new ProviderError("Unknown workspace request.",404);
+    if(action!=="data" && action!=="lot-clock") throw new ProviderError("Unknown workspace request.",404);
     const demo=await demoAccount();
-    if(demo)return Response.json(await demoWorkspace(demo),{headers:{"Cache-Control":"private, no-store"}});
-    const {client,user}=await session();
-    return Response.json(await workspace(client,user.id),{headers:{"Cache-Control":"private, no-store"}});
-  } catch(error) {return failure(error);}
+    const current=demo ? await demoWorkspace(demo) : await session().then(({client,user})=>workspace(client,user.id));
+    const headers={"Cache-Control":"private, no-store"};
+    if(action==="data")return Response.json({...current,demo:Boolean(demo)},{headers});
+    if(current.member.role!=="farmer")throw new ProviderError("This view is available to farmers.",403);
+    const {lotClock}=await import("@/lib/lots");
+    const {rainForecast}=await import("@/lib/forecast");
+    const fieldById = new Map(current.records.fields.map(field=>[field.id,field]));
+    const forecasts = new Map<string,ReturnType<typeof rainForecast>>();
+    const results = await Promise.all(current.records.listings.filter(lot=>lot.state==="open").slice(0,12).map(async lot=>{
+      const field=fieldById.get(String(lot.field_id));
+      if(!field)return [];
+      const lat=Math.round(Number(field.lat)*10)/10, lon=Math.round(Number(field.lon)*10)/10;
+      const key=lat+","+lon;
+      if(!forecasts.has(key) && forecasts.size<6)forecasts.set(key,rainForecast({lat,lon}));
+      const rain=await forecasts.get(key)?.catch(()=>null);
+      if(!rain)return [];
+      const clock=lotClock({id:lot.id,lat,lon,tonnes:Number(lot.tonnes),moisture:Number(lot.moisture),
+        stored_since:lot.stored_since instanceof Date?lot.stored_since.toISOString():String(lot.stored_since),storage_cover:String(lot.storage_cover)},rain.mm);
+      const knownPrice=current.records.bids.find(bid=>bid.listing_id===lot.id && bid.state==="open" && Date.parse(String(bid.expires_at))>Date.now());
+      return clock ? [[lot.id,{...clock,salePrice:knownPrice?Number(knownPrice.price)*(1-clock.lossPercent/100):undefined}]] : [];
+    }));
+    return Response.json(Object.fromEntries(results.flat()),{headers});
+  } catch(error) {
+    if (!(error instanceof ProviderError)) console.error("Workspace read failed", error instanceof Error ? error.message : error);
+    return failure(error);
+  }
 }
 
 export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {

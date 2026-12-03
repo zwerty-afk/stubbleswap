@@ -63,7 +63,7 @@ function Home() {
 
       <section id="innovations" className="border-b bg-ink text-ink-foreground">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <h2 className="text-3xl">What you can try in the demo</h2>
+          <h2 className="text-3xl">Explore StubbleSwap</h2>
           <div className="mt-5 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
             {showcases.map(({ icon: Icon, title, detail, role }) => (
               <Link key={title} to="/signin" search={{ role }} className="group flex gap-3 rounded-xl py-5 transition hover:text-ember">
@@ -92,10 +92,10 @@ function Home() {
 
 function Audience({ id, role, icon: Icon, title, points, cta }: { id: string; role: "farmer" | "buyer" | "transporter"; icon: typeof Wheat; title: string; points: string[]; cta: string }) {
   return (
-    <div id={id} data-role={role} className="group scroll-mt-24 rounded-3xl border bg-card p-8 transition duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/15">
+    <div id={id} data-role={role} className="group flex scroll-mt-24 flex-col items-start rounded-3xl border bg-card p-8 transition duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/15">
       <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground transition duration-300 group-hover:scale-110 group-hover:rotate-6"><Icon className="size-6" /></span>
       <h2 className="mt-5 text-2xl">{title}</h2>
-      <ul className="mt-4 space-y-2.5">{points.map((p) => <li key={p} className="flex gap-2"><Check className="mt-0.5 size-5 shrink-0 text-primary" />{p}</li>)}</ul>
+      <ul className="mt-4 grid w-full flex-1 gap-2.5 lg:auto-rows-fr">{points.map((p) => <li key={p} className="flex gap-2"><Check className="mt-0.5 size-5 shrink-0 text-primary" />{p}</li>)}</ul>
       <Link to="/signup" search={{ role }} className="mt-6 inline-flex items-center gap-2 font-semibold text-primary">{cta} <ArrowRight className="size-4 transition group-hover:translate-x-1" /></Link>
     </div>
   );

@@ -37,11 +37,11 @@ The profile trigger creates profiles for accounts registered after migration. Th
 
 ## AI assistant
 
-Open **Ask Saathi** from your workspace. Set `GEMINI_API_KEY` in `.env.local` and restart the app to enable answers. The default model is Gemini 3.5 Flash-Lite. The assistant uses selected records from the signed-in workspace and available rain forecast context. It answers in English, Hindi or Punjabi. The app supplies these records at request time. No custom model is trained. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
+Open **Ask Saathi** from a workspace. Set `SARVAM_API_KEY` in your server environment. Saathi uses DeepSeek V4.1 Flash via Sarvam by default and accepts written or spoken questions in 11 languages. It grounds answers in selected workspace records, available weather, and the last few turns. Recordings use Saaras and spoken replies use Bulbul. [Sarvam models](https://docs.sarvam.ai/api/getting-started/models)
 
 ## Voice fill and priority procurement
 
-Choose **Or fill by voice** on a farmer field or listing form, or on the buyer requirement form. Sarvam transcribes the recording, then Gemini suggests form values. Review the fields and select the location before saving.
+Choose **Or fill by voice** on a farmer field or listing form, or on the buyer requirement form. Saaras transcribes the recording, then Saathi suggests form values. Review the fields and select the location before saving.
 
 In the buyer workspace, select a requirement in **Priority procurement**. Compatible lots are ordered by clearance date and estimated storage window. The card shows sources and available observation times. Thermal detections are regional context.
 
@@ -54,9 +54,9 @@ In the buyer workspace, select a requirement in **Priority procurement**. Compat
 | `NEXT_PUBLIC_MAPTILER_KEY` | Browser satellite tiles and server-side place search |
 | `NASA_FIRMS_MAP_KEY` | NOAA-20 VIIRS near-real-time thermal detections with a NOAA-21 fallback and a labelled two-day window when today’s products are empty |
 | `WEATHER_API_KEY` | OpenWeather current conditions and rain forecasts |
-| `SARVAM_API_KEY` | Server-side Sarvam speech transcription for voice fill |
+| `SARVAM_API_KEY`, `SARVAM_CHAT_MODEL` | Server-side chat, transcription and spoken replies, with an optional model override |
 | `ROUTING_BASE_URL` | An HTTPS OSRM instance with India road coverage, including any base path |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Server-side Google AI Studio API key and optional Gemini model override |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Residue photo assessment and optional Gemini model override |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Test Mode checkout and signed webhooks |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only demo snapshots and gateway payment updates |
 | `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` | Reserved for future authenticated raster processing. Public catalogue search does not use them |

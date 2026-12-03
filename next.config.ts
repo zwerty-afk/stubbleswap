@@ -2,10 +2,11 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
-  outputFileTracingIncludes: {"/*": ["./supabase/migrations/**/*.sql", "./node_modules/@electric-sql/pglite*/**/*"]},
+  outputFileTracingIncludes: {"/*": ["./supabase/migrations/**/*.sql", "./demo/templates.json", "./node_modules/@electric-sql/pglite*/**/*"]},
   serverExternalPackages: ["@electric-sql/pglite","@electric-sql/pglite-postgis"],
   async redirects() {
     return [
+      { source: "/favicon.ico", destination: "/ui/stubbleswap.svg", permanent: false },
       { source: "/sign-in", destination: "/signin", permanent: false },
       { source: "/workspace/demo", destination: "/signin", permanent: false },
     ];

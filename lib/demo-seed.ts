@@ -1,12 +1,13 @@
 import {randomUUID} from "node:crypto";
 import type {Transaction} from "@electric-sql/pglite";
+import {demoNames} from "./demo-personas.ts";
 import type {WorkspaceData} from "./workspace";
 
 export async function seedDemoWorkspace(tx:Transaction,member:WorkspaceData["member"]){
   const seeded=await tx.query("INSERT INTO demo_meta.sample_profiles VALUES ($1) ON CONFLICT DO NOTHING RETURNING id",[member.id]);
   if(!seeded.rows.length)return;
 
-  const sampleNames={farmer:"Demo · Nashik Farm",buyer:"Demo · Sahyadri Biomass",logistics:"Demo · Deccan Transport",admin:"Demo · Field Review"};
+  const sampleNames=demoNames;
   const people={farmer:"",buyer:"",logistics:"",admin:""};
   for(const role of Object.keys(people) as (keyof typeof people)[]){
     const id=member.role===role?member.id:randomUUID();
@@ -21,8 +22,8 @@ export async function seedDemoWorkspace(tx:Transaction,member:WorkspaceData["mem
     return result.id;
   }
   const run=(role:keyof typeof people,action:string,payload:unknown)=>runAs(people[role],action,payload);
-  const {rows:[dates]}=await tx.query<{stored:string;pickup:string;deadline:string;expires:string}>(
-    "SELECT (current_date-9)::text AS stored,(current_date+2)::text AS pickup,(current_date+14)::text AS deadline,to_char((now()+interval '3 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS expires"
+  const {rows:[dates]}=await tx.query<{stored:string;pickup:string;deadline:string;clearance:string;expires:string}>(
+    "SELECT (current_date-9)::text AS stored,(current_date+2)::text AS pickup,(current_date+14)::text AS deadline,(current_date+3)::text AS clearance,to_char((now()+interval '3 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS expires"
   );
   const {rows:[vehicle]}=await tx.query<{id:string}>(`
     INSERT INTO public.vehicles(owner,registration,capacity,service_area)
@@ -30,7 +31,7 @@ export async function seedDemoWorkspace(tx:Transaction,member:WorkspaceData["mem
   `,[people.logistics]);
   const {rows:[requirement]}=await tx.query<{id:string}>(`
     INSERT INTO public.requirements(owner,name,crop,place,lat,lon,tonnes,max_moisture,radius_km,price,deadline)
-    VALUES ($1,'Demo · Boiler fuel supply','Rice','Nashik, Maharashtra',19.99,73.78,35,22,45,2350,$2) RETURNING id
+    VALUES ($1,'Sahyadri Biomass · Boiler fuel','Rice','Nashik, Maharashtra',19.99,73.78,35,22,45,2350,$2) RETURNING id
   `,[people.buyer,dates.deadline]);
 
   for(const [label,tonnes,moisture,status] of [
@@ -39,14 +40,14 @@ export async function seedDemoWorkspace(tx:Transaction,member:WorkspaceData["mem
   ] as const){
     const separateFarmer=status==="available"&&member.role==="buyer";
     const fieldOwner=separateFarmer?randomUUID():people.farmer;
-    if(separateFarmer)await tx.query("INSERT INTO auth.users VALUES ($1,$2::jsonb)",[fieldOwner,JSON.stringify({name:"Demo · "+label+" farm",role:"farmer"})]);
+    if(separateFarmer)await tx.query("INSERT INTO auth.users VALUES ($1,$2::jsonb)",[fieldOwner,JSON.stringify({name:label==="Orchard edge"?"Kavita Shinde":"Vijay Pawar",role:"farmer"})]);
     const {rows:[field]}=await tx.query<{id:string}>(`
       INSERT INTO public.fields(owner,name,place,crop,acres,harvest_date,lat,lon)
-      VALUES ($1,$2,'Nashik, Maharashtra','Rice',3,$3,20.02,73.81) RETURNING id
-    `,[fieldOwner,"Demo · "+label,dates.stored]);
+      VALUES ($1,$2,'Nashik, Maharashtra','Rice',3,$3,$4,$5) RETURNING id
+    `,[fieldOwner,label,dates.stored,label==="Orchard edge"?20.034:20.02,label==="River plot"?73.844:73.81]);
     const listing=await runAs(fieldOwner,"list",{field_id:field.id,tonnes,moisture,stored_since:dates.stored,storage_cover:status==="offered"?"open":"covered"});
     if(status==="available")continue;
-    await run("farmer","pledge",{field_id:field.id,tonnes,deadline:dates.deadline});
+    await run("farmer","pledge",{field_id:field.id,tonnes,deadline:status==="offered"?dates.clearance:dates.deadline});
     const bid=await run("buyer","offer",{listing_id:listing,requirement_id:requirement.id,price:2350,expires_at:dates.expires});
     if(status==="offered")continue;
     const contract=await run("farmer","accept",{id:bid});

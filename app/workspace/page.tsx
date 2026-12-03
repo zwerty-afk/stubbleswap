@@ -25,5 +25,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{assista
     if (error && typeof error === "object" && "digest" in error && String(error.digest).startsWith("NEXT_REDIRECT")) throw error;
     return <div className="narrow page-space"><section className="panel padded"><h1>Workspace unavailable</h1><p>{error instanceof ProviderError?error.message:"Workspace setup could not be reached."}</p><Link className="button button-dark" href="/signin">Go to sign in</Link></section></div>;
   }
-  return <Workspace key={showAssistant?"assistant":"overview"} initial={initial} demo={Boolean(demo)} showAssistant={showAssistant} assistantReady={Boolean(process.env.GEMINI_API_KEY?.trim())}/>;
+  return <Workspace key={showAssistant?"assistant":"overview"} initial={initial} demo={Boolean(demo)} showAssistant={showAssistant} assistantReady={Boolean(process.env.SARVAM_API_KEY?.trim())}/>;
 }

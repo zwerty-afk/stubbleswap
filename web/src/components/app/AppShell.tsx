@@ -2,12 +2,13 @@ import { Link, Outlet, type LinkProps } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { LogOut, Bell } from "lucide-react";
 
+import { NotificationCenter } from "./NotificationCenter";
 import { SaathiMark } from "./SaathiMark";
 import { Logo } from "./Logo";
 import { Language } from "./Language";
 import { useLocale, useTranslate } from "@/lib/stubbleswap/locale";
 import { post, RequestError, rolePath } from "@/lib/stubbleswap/api";
-import { mutate, refreshWorkspace, useStore } from "@/lib/stubbleswap/store";
+import { refreshWorkspace, useStore } from "@/lib/stubbleswap/store";
 import { toast } from "sonner";
 import type { AppRole } from "@/lib/stubbleswap/assistant-context";
 
@@ -67,22 +68,18 @@ export function AppShell({ role, nav, layout }: { role: AppRole; nav: NavItem[];
   const userMenu = (
     <div className="flex items-center gap-2 sm:gap-3">
       <Language />
-      <button type="button" aria-label="Notifications" aria-expanded={alerts} onClick={() => {
-        setAlerts(!alerts);
-        if (!alerts && notifications.some((n) => n.read_at == null)) void mutate("read-notifications", {});
-      }} className="relative grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
-        <Bell className="size-4" />{notifications.some((n) => n.read_at == null) && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
+      <button type="button" aria-label="Notifications" aria-expanded={alerts} onClick={() => setAlerts(!alerts)} className="relative grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
+        <Bell className="size-4" />{notifications.some((event) => !event.seen_at) && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
       </button>
       <div className="hidden items-center gap-2 min-[380px]:flex"><span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{initials}</span>
         <span className="hidden text-sm font-medium lg:block">{user}</span></div>
       <button type="button" onClick={() => void signOut()} aria-label="Sign out" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><LogOut className="size-4" /></button>
     </div>
   );
-  const body = <div key={role} className="rise mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{demo && <p className="mb-4 rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">Demo workspace · Example marketplace records</p>}
-    {alerts && <section className="mb-4 rounded-xl border bg-card p-4 text-sm"><h2 className="font-semibold">Notifications</h2>
-      {!notifications.length && <p className="mt-2 text-muted-foreground">You’re all caught up.</p>}
-      {notifications.map((n) => <p className="mt-2 break-words" key={n.id}>{String(n.message ?? n.title ?? "Workspace update")}</p>)}
-    </section>}<Outlet /></div>;
+  const body = <div key={role} className="rise mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    {demo && <p className="mb-4 rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">Demo workspace · <span className="font-medium text-foreground">{member.name}</span> · Sample marketplace records</p>}
+    {alerts && <NotificationCenter role={role} />}<Outlet />
+  </div>;
 
   return (
     <div data-role={role} className="app-canvas min-h-screen">

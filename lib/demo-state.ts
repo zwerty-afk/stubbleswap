@@ -1,5 +1,7 @@
 import type { Transaction } from "@electric-sql/pglite";
 
+import type { WorkspaceData } from "./workspace";
+
 const tables = [
   "auth.users", "demo_meta.sample_profiles", "public.profiles", "public.fields",
   "public.listings", "public.requirements", "public.bids", "public.contracts",
@@ -7,7 +9,7 @@ const tables = [
   "public.audit_log", "public.payments", "public.payment_events", "public.notifications",
 ] as const;
 type Table = typeof tables[number];
-export type DemoState = Partial<Record<Table, unknown[]>>;
+export type DemoState = Partial<Record<Table, unknown[]>> & { workspace?: WorkspaceData };
 
 export async function captureDemoState(tx: Transaction): Promise<DemoState> {
   const expressions = tables.map((table) => `'${table}', coalesce((select jsonb_agg(to_jsonb(record)) from ${table} record), '[]'::jsonb)`);

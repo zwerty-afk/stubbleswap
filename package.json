@@ -3,13 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "npm run build:ui && next dev",
-    "build": "npm run build:ui && next build",
+    "dev": "npm run build:ui && npm run build:demo && next dev",
+    "build": "npm run build:ui && npm run build:demo && next build",
     "start": "next start",
     "typecheck": "npm run build:ui && tsc --noEmit && tsc -p web",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
     "test:e2e": "playwright test",
-    "build:ui": "cd web && vite build"
+    "build:ui": "cd web && vite build",
+    "build:demo": "node --experimental-strip-types scripts/build-demo.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.17",

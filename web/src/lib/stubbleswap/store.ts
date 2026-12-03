@@ -5,7 +5,7 @@ import type { Certificate, Offer, Pickup, Pool } from "./records";
 import { cap, type Crop, type Lot, type Requirement } from "./market";
 
 type Row = Record<string, unknown> & { id: string };
-type Payload = { member: Member; demo?: boolean; records: Record<string, Row[]> };
+export type Payload = { member: Member; demo?: boolean; records: Record<string, Row[]> };
 export type FieldRecord = { id: string; name: string; village: string; acres: number; crop: Crop; lat: number; lon: number };
 export type SavedRequirement = Requirement & { name: string; place: string; deadline: string };
 const days = (date: unknown) => date ? Math.ceil((Date.parse(String(date)) - Date.now()) / 86400000) : null;
@@ -98,16 +98,28 @@ const initial: State = {
 };
 let state = initial;
 let pendingRefresh: Promise<void> | undefined;
+let sessionVersion = 0;
 const subscriptions = new Set<() => void>();
 const subscribe = (notify: () => void) => { subscriptions.add(notify); return () => subscriptions.delete(notify); };
 export const getState = () => state;
 export const useStore = <T,>(select: (value: State) => T) => select(useSyncExternalStore(subscribe, getState));
 
+export function startWorkspace(data?: Payload) {
+  sessionVersion += 1;
+  pendingRefresh = undefined;
+  state = data ? adapt(data) : initial;
+  subscriptions.forEach((notify) => notify());
+}
+
 export function refreshWorkspace() {
-  if (!pendingRefresh) pendingRefresh = request<Payload>("/api/workspace/data").then((data) => {
-    state = adapt(data);
-    subscriptions.forEach((notify) => notify());
-  }).finally(() => { pendingRefresh = undefined; });
+  if (!pendingRefresh) {
+    const version = sessionVersion;
+    pendingRefresh = request<Payload>("/api/workspace/data").then((data) => {
+      if (version !== sessionVersion) return;
+      state = adapt(data);
+      subscriptions.forEach((notify) => notify());
+    }).finally(() => { if (version === sessionVersion) pendingRefresh = undefined; });
+  }
   return pendingRefresh;
 }
 

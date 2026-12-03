@@ -18,8 +18,9 @@ export async function POST(req: Request, ctx: {params: Promise<{action:string}>}
     if(action==="demo"){
       const input=z.object({role:z.enum(["farmer","buyer","logistics","admin"])}).safeParse(await req.json().catch(()=>null));
       if(!input.success)throw new ProviderError("Choose a demo role.",400);
-      await startDemo(input.data.role);
-      return Response.json({signedIn:true,demo:true},{headers:{"Cache-Control":"no-store"}});
+      const member=await startDemo(input.data.role);
+      const workspace=member?await import("@/lib/demo-template").then(({getHostedDemo})=>getHostedDemo(member)).then(({snapshot})=>snapshot.workspace).catch(()=>undefined):undefined;
+      return Response.json({signedIn:true,demo:true,workspace},{headers:{"Cache-Control":"no-store"}});
     }
     const input = account.safeParse(await req.json().catch(() => ({})));
     if (!input.success) throw new ProviderError("Enter a valid email and password.",400);

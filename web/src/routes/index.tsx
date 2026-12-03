@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowRight, Wheat, Building2, Truck, ShieldCheck, Handshake, Check, Satellite } from "lucide-react";
+import { ArrowRight, Camera, CalendarClock, CloudRain, Wheat, Building2, Truck, ShieldCheck, Handshake, Check, Layers, Mic, Satellite, Wallet } from "lucide-react";
 import { PublicNav } from "@/components/app/PublicNav";
 import { meta } from "@/lib/stubbleswap/meta";
 
@@ -12,6 +12,17 @@ const steps = [
   { icon: Truck, title: "We arrange pickup", body: "Track the truck from booking to delivery, just like a parcel." },
   { icon: ShieldCheck, title: "Get your certificate", body: "After collection is checked, receive a Clean Field Certificate." },
 ];
+
+const showcases = [
+  { icon: Mic, title: "Speak with Saathi", detail: "Ask in your language and hear an answer based on your own offers, pickups and weather.", role: "farmer" },
+  { icon: Satellite, title: "Satellite-informed priority", detail: "Sort collection by clearance dates and spoilage, with nearby NASA thermal detections for context.", role: "buyer" },
+  { icon: CloudRain, title: "Lower-rain pickup windows", detail: "See a window for loading from the live forecast at your location or saved field.", role: "transporter" },
+  { icon: CalendarClock, title: "Spoilage-aware lot clock", detail: "Estimate when a stack may lose value and see whether a rain forecast calls for cover.", role: "farmer" },
+  { icon: Layers, title: "Fair-share truckloads", detail: "Group nearby small lots and split the budget by the dry residue each farmer contributes.", role: "buyer" },
+  { icon: Camera, title: "Residue photo check", detail: "Flag visible contamination or discoloration before a buyer sends a truck.", role: "farmer" },
+  { icon: ShieldCheck, title: "Verifiable field evidence", detail: "Check a downloadable certificate tied to delivery evidence and a reviewed field inspection.", role: "farmer" },
+  { icon: Wallet, title: "Pledge-backed advances", detail: "Try an advance linked to a clean-field pledge, with the balance gated by verified delivery and inspection.", role: "buyer" },
+] as const;
 
 function Home() {
   return (
@@ -50,13 +61,17 @@ function Home() {
         </div>
       </section>
 
-      <section className="border-b bg-ink text-ink-foreground">
-        <div className="mx-auto grid max-w-6xl gap-px px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          {[{ icon: Satellite, t: "Priority procurement", b: "Rank collection by spoilage and see nearby satellite heat detections" }, { icon: ShieldCheck, t: "Verified certificates", b: "Reviewed certificates can be checked by anyone" }, { icon: Handshake, t: "Spoilage-aware lot clock", b: "See a sell-by estimate and when to cover stored residue before rain" }, { icon: Truck, t: "Tracked pickups", b: "From booking to weighbridge, step by step" }].map((f, i) => (
-            <div key={f.t} className="rise flex gap-4 py-8 sm:px-4" style={{ animationDelay: `${i * 80}ms` }}>
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink-foreground/10 text-ember"><f.icon className="size-5" /></span>
-              <div><p className="font-semibold">{f.t}</p><p className="mt-1 text-sm text-ink-muted">{f.b}</p></div>
-            </div>))}
+      <section id="innovations" className="border-b bg-ink text-ink-foreground">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <h2 className="text-3xl">What you can try in the demo</h2>
+          <div className="mt-5 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
+            {showcases.map(({ icon: Icon, title, detail, role }) => (
+              <Link key={title} to="/signin" search={{ role }} className="group flex gap-3 rounded-xl py-5 transition hover:text-ember">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink-foreground/10 text-ember"><Icon className="size-5" /></span>
+                <span><span className="block text-sm font-semibold">{title}</span><span className="mt-1 block text-sm text-ink-muted">{detail}</span></span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

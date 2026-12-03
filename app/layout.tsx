@@ -7,7 +7,7 @@ import {LanguageProvider} from "@/components/language";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
-export const metadata:Metadata={title:{default:"StubbleSwap | A better future for every harvest",template:"%s | StubbleSwap"},description:"Sell crop residue, find buyers and track collections across India."};
+export const metadata:Metadata={title:{default:"StubbleSwap | A better future for every harvest",template:"%s | StubbleSwap"},icons:{icon:"/ui/stubbleswap.svg"},description:"Sell crop residue, find buyers and track collections across India."};
 export default async function RootLayout({children}:{children:React.ReactNode}) {
   const jar=await cookies();
   const demo=jar.has("stubbleswap-demo")&&await demoAccount();

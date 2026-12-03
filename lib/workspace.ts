@@ -1,13 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ProviderError } from "./provider";
 
-export const collectionsByRole = {
-  farmer:["fields","listings","requirements","bids","contracts","pledges","collections","certificates","payments","notifications"],
-  buyer:["requirements","bids","contracts","collections","payments","notifications"],
-  logistics:["vehicles","collections","notifications"],
-  admin:["profiles","fields","listings","requirements","bids","contracts","pledges","vehicles","collections","certificates","payments","audit_log","notifications"],
-} as const;
-export type Role = keyof typeof collectionsByRole;
+import { collectionsByRole, type Role } from "./workspace-collections.ts";
+export { collectionsByRole, type Role } from "./workspace-collections.ts";
 export type Row = Record<string, unknown> & {id:string};
 export type WorkspaceData = {member:{id:string;name:string;role:Role};records:Record<string, Row[]>};
 

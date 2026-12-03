@@ -2,9 +2,12 @@ import {demoAccount} from "@/lib/demo-auth";
 import {demoBidHistory,demoInsert,demoWorkflow,demoWorkspace} from "@/lib/demo-workspace";
 import {z} from "zod";
 import {sameOrigin,session} from "@/lib/supabase";
-import {failure,ProviderError,upstream} from "@/lib/provider";
+import {failure,ProviderError} from "@/lib/provider";
 import { profile, workspace } from "@/lib/workspace";
 import { tableSchemas,workflowSchemas } from "@/lib/validation";
+import { voiceLanguage, sarvamAnswer } from "@/lib/sarvam";
+import { voiceLanguages } from "@/lib/sarvam-languages";
+import { saathiInstructions, workspaceFacts } from "@/lib/saathi";
 import { advice } from "@/lib/domain";
 
 export async function GET(_req:Request,ctx:{params:Promise<{action:string}>}) {
@@ -93,23 +96,30 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}) {
     if(action==="assistant") {
       const input=z.object({
         question:z.string().trim().min(2).max(1000),
-        language:z.enum(["en","hi","pa"]),
+        language:voiceLanguage,
+        position:z.object({lat:z.number().min(6).max(38),lon:z.number().min(67).max(98)}).optional(),
         previous:z.array(z.object({role:z.enum(["user","assistant"]),content:z.string().max(600)})).max(4).optional(),
       }).safeParse(raw);
       if(!input.success) throw new ProviderError("Enter a question of up to 1,000 characters.",400);
       const current=demo?await demoWorkspace(demo):await workspace(hosted!.client,hosted!.user.id);
-      const allowed=["id","field_id","listing_id","contract_id","name","crop","place","acres","tonnes","moisture","max_moisture","radius_km","stored_since","storage_cover","state","price","expires_at","pickup_date","clearance_deadline","deadline","amount","purpose","amount_paise","status"];
-      const records=Object.fromEntries(Object.entries(current.records).filter(([table])=>!["profiles","audit_log","providers","notifications","vehicles"].includes(table)).map(([table,rows])=>[table,rows.slice(0,12).map(row=>Object.fromEntries(Object.entries(row).filter(([k])=>allowed.includes(k))))]));
+      const records=workspaceFacts(current);
       const field=current.records.fields?.[0];
+      const fieldLocation=field?{lat:Number(field.lat),lon:Number(field.lon)}:null;
+      const position=input.data.position??fieldLocation;
       const requirement=current.records.requirements?.find(item=>Date.parse(String(item.deadline))+86400000>Date.now());
-      const wantsPriority=/priority|first|urgent|rain|fire|spoila|collect|heat|पहले|बारिश|आग|ਪਹਿਲਾਂ|ਮੀਂਹ|ਅੱਗ/.test(input.data.question.toLowerCase());
+      const wantsPriority=/priority|first|urgent|rain|fire|spoila|collect|heat|पहले|बारिश|आग|ਪਹਿਲਾਂ|ਮੀਂਹ|ਅੱਗ|पाऊस|आधी/.test(input.data.question.toLowerCase());
       const [forecast,priority]=await Promise.all([
-        field?(await import("@/lib/forecast")).rainForecast({lat:Number(field.lat),lon:Number(field.lon)}).catch(()=>null):null,
+        position?(await import("@/lib/forecast")).rainForecast(position).then(data=>({
+          location:input.data.position?"Current device location":field?.place, totalRainMm:data.mm, window:data.window, source:data.source, through:data.to,
+        })).catch(()=>null):null,
         current.member.role==="buyer"&&requirement&&wantsPriority
           ?(await import("@/lib/buyer-priority")).buyerPriority(requirement,current.records.supply).catch(()=>null)
           :null,
       ]);
-      const answer=await (await import("@/lib/gemini")).askGemini(current.member.id,{...input.data,role:current.member.role,demo:Boolean(demo),records,forecast,priority});
+      const answer=await sarvamAnswer(current.member.id,{
+        question:input.data.question,previous:input.data.previous,language:voiceLanguages[input.data.language].name,
+        role:current.member.role,demo:Boolean(demo),records,forecast,priority,
+      },saathiInstructions);
       return Response.json({answer});
     }
     if(Object.hasOwn(tableSchemas,action)) {

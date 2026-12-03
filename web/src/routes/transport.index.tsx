@@ -1,6 +1,7 @@
 import { useTranslate } from "@/lib/stubbleswap/locale";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { LocalWeather } from "@/components/app/LocalWeather";
 import { PageHead } from "@/components/app/AppShell";
 import { Field, SelectField } from "@/components/app/Field";
 import { Timeline } from "@/components/app/Timeline";
@@ -43,6 +44,7 @@ function Mine() {
         {p.evidence && <p className="mt-4 rounded-lg bg-ok p-3 text-sm text-ok-foreground">{p.evidence}</p>}
       </article>;
     })}</div>
+    <div className="mt-6 max-w-xl"><LocalWeather /></div>
     <section className="mt-6 rounded-2xl border bg-card p-6">
       <h2 className="text-xl">{t("My vehicles")}</h2>
       {vehicles.length > 0 && <ul className="mt-3 space-y-2 text-sm">{vehicles.map((v) => <li key={v.id}>{String(v.registration)} · {String(v.capacity)} t · {String(v.service_area)}</li>)}</ul>}

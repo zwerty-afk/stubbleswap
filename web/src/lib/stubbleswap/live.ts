@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { request } from "./api";
 
-export type Forecast = { mm: number; from: string; to: string; fetchedAt: string };
-export type CurrentWeather = { wind: number; humidity: number; observedAt: string };
+export type Forecast = { mm: number; from: string; to: string; fetchedAt: string; window: { from: string; to: string } | null };
+export type CurrentWeather = { location: string; temperature: number; conditions?: string; wind: number; humidity: number; observedAt: string };
 export type Clock = { lossPercent: number; remaining: number; deadline: string; coverTonight: boolean; salePrice?: number };
 export type Signal = { id: string; km: number; days: number | null; loss: number | null; rain: number | null; rainFrom: string | null; rainTo: string | null; nearby: number | null; newest: string | null; source: string | null };
 export const queryPoint = (lat: number, lon: number) => new URLSearchParams({ lat: String(lat), lon: String(lon) });

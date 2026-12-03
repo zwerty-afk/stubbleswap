@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CloudRain, Wind, ArrowRight, AlertTriangle, Handshake, Wheat, Truck, IndianRupee } from "lucide-react";
+import { ArrowRight, AlertTriangle, Handshake, Wheat, Truck, IndianRupee } from "lucide-react";
 import { PageHead, Pill, StatRow } from "@/components/app/AppShell";
+import { LocalWeather } from "@/components/app/LocalWeather";
 import { Timeline } from "@/components/app/Timeline";
 import { short, useStore } from "@/lib/stubbleswap/store";
 import { cap, inr } from "@/lib/stubbleswap/market";
-import { queryPoint, useFeed, type Clock, type Forecast, type CurrentWeather, formatTime } from "@/lib/stubbleswap/live";
+import { useFeed, type Clock } from "@/lib/stubbleswap/live";
 import { useTranslate } from "@/lib/stubbleswap/locale";
 import { meta } from "@/lib/stubbleswap/meta";
 
@@ -14,9 +15,6 @@ function Today() {
   const t = useTranslate();
   const member = useStore((s) => s.member);
   const field = useStore((s) => s.fields[0]);
-  const point = field ? queryPoint(field.lat, field.lon) : null;
-  const forecast = useFeed<Forecast>(point ? "/api/live/rain?" + point : null)?.data;
-  const weather = useFeed<CurrentWeather>(point ? "/api/live/weather?" + point : null)?.data;
   const requirements = useStore((s) => s.requirements);
   const lots = useStore((s) => s.lots);
   const clocks = useFeed<Record<string, Clock>>("/api/workspace/lot-clock")?.data;
@@ -66,13 +64,7 @@ function Today() {
           {pickups.map((p) => <article key={p.id} className="rounded-lg border bg-card p-5"><p className="mb-4 text-sm"><b>{short(p.lotId)}</b> · {p.transporter ?? "Transporter not assigned yet"} · {p.date}</p><Timeline step={p.step} /></article>)}
         </section>
         <aside className="space-y-4">
-          <div className="rounded-lg bg-ink p-5 text-ink-foreground">
-            <p className="text-xs tracking-widest text-ink-muted uppercase">Weather{field ? " · " + field.village : ""}</p>
-            <p className="mt-3 flex items-center gap-2 text-3xl"><CloudRain className="size-6 text-ember" /> {forecast ? `${forecast.mm.toFixed(1)} mm` : "—"}</p>
-            <p className="text-sm text-ink-muted">{field ? "Rain forecast for the next ~24 hours" : "Add a field to see its forecast."}</p>
-            {weather && <p className="mt-3 flex items-center gap-2 text-sm"><Wind className="size-4" /> {(weather.wind * 3.6).toFixed(0)} km/h · humidity {weather.humidity}%</p>}
-            {forecast && <p className="mt-3 text-[11px] text-ink-muted">OpenWeather · {formatTime(forecast.fetchedAt)} IST</p>}
-          </div>
+          <LocalWeather field={field} />
           <div className="rounded-lg border bg-card p-5">
             <p className="text-lg">Active buyer requirements</p>
             <ul className="mt-2 space-y-2 text-sm">{requirements.slice(0, 6).map((q) => <li key={q.id} className="flex justify-between gap-2"><span>{q.name} · {cap(q.crop)}</span><Pill tone="ok">{inr(q.pricePerTonne)}/t</Pill></li>)}</ul>

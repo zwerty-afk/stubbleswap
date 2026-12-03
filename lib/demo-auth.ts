@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import { cookies, headers } from "next/headers";
 import type { Role } from "./workspace";
+import { demoNames } from "./demo-personas";
 import { ProviderError } from "./provider";
 
 const cookieName="stubbleswap-demo";
@@ -54,7 +55,7 @@ export async function demoSignIn(input:{email:string;password:string;name?:strin
     const payload=Buffer.from(JSON.stringify({id,name:input.name||"Demo visitor",role,expires:Date.now()+day*1000})).toString("base64url");
     const signature=createHmac("sha256",process.env.DEMO_SESSION_SECRET!).update(payload).digest("base64url");
     (await cookies()).set(cookieName,payload+"."+signature,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:day});
-    return;
+    return {id,name:input.name||"Demo visitor",role:role as Role};
   }
   const email=input.email.toLowerCase();
   const db=store();
@@ -78,10 +79,10 @@ export async function demoSignIn(input:{email:string;password:string;name?:strin
 
 // Each quick demo gets its own temporary identity in the isolated demo database.
 export async function startDemo(role:Role){
-  await demoSignIn({
+  return demoSignIn({
     email: `demo-${randomUUID()}@example.invalid`,
     password: randomBytes(32).toString("base64url"),
-    name: "Demo visitor",
+    name: demoNames[role],
     role,
   },true);
 }

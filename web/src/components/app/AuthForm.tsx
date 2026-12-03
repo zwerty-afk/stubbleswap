@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Wheat, Building2, Truck, Check, Handshake, ShieldCheck, Search, MapPin, PackageCheck, Route as RouteIcon, User, Phone, Lock, Home as HomeIcon } from "lucide-react";
 import { Logo } from "./Logo";
 import { Field } from "./Field";
 import { Language } from "./Language";
 import { useTranslate } from "@/lib/stubbleswap/locale";
+import { startWorkspace, type Payload } from "@/lib/stubbleswap/store";
 import { post, request, rolePath, type Member } from "@/lib/stubbleswap/api";
 
 type Role = "farmer" | "buyer" | "transporter";
@@ -17,6 +18,7 @@ const backendRole = { farmer: "farmer", buyer: "buyer", transporter: "logistics"
 
 export function AuthForm({ mode, initialRole }: { mode: "signin" | "signup"; initialRole: Role }) {
   const t = useTranslate();
+  const navigate = useNavigate();
   const [role, setRole] = useState<Role>(initialRole);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,13 +30,16 @@ export function AuthForm({ mode, initialRole }: { mode: "signin" | "signup"; ini
     setPending(true);
     setMessage("");
     try {
-      const result = await post<{ signedIn: boolean }>(
+      const result = await post<{ signedIn: boolean; workspace?: Payload }>(
         "/api/auth/" + (demo ? "demo" : up ? "register" : "signin"),
         demo ? { role: backendRole[role] } : { email: v.contact.trim(), password: v.password, name: up ? v.name : undefined, role: backendRole[role], village: up && role === "farmer" ? v.village : undefined, demo: practice },
       );
       if (result.signedIn) {
         const target = demo || practice ? rolePath[backendRole[role]] : rolePath[(await request<{role: Member["role"]}>("/api/auth/member")).role];
-        location.assign(target + (new URLSearchParams(location.search).get("assistant") === "1" ? "?assistant=1" : ""));
+        const assistant = new URLSearchParams(location.search).get("assistant") === "1";
+        startWorkspace(result.workspace ? { ...result.workspace, demo: true } : undefined);
+        if (target === "/workspace" || assistant) location.assign(target + (assistant ? "?assistant=1" : ""));
+        else await navigate({ to: target });
         return;
       }
       setMessage("Check your inbox to confirm your email, then sign in.");

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { planCollection, planToCsv } from "@/lib/stubbleswap/planner";
-import { short, useStore } from "@/lib/stubbleswap/store";
+import { useStore } from "@/lib/stubbleswap/store";
 import { useRequirement } from "@/components/app/RequirementPicker";
 import { queryPoint, useFeed, type Forecast } from "@/lib/stubbleswap/live";
 import { matchLot } from "@/lib/stubbleswap/market";
@@ -19,13 +19,14 @@ function Planner() {
   const [cap, setCap] = useState(10);
   const { requirement, picker } = useRequirement();
   const lots = useStore((s) => s.lots);
+  const lotNames = useStore((s) => s.lotNames);
   const forecast = useFeed<Forecast>(requirement ? "/api/live/rain?" + queryPoint(requirement.lat, requirement.lng) : null);
   const rainMm = forecast?.data?.mm ?? null;
   const plan = useMemo(() => planCollection({ lots: requirement ? lots.filter((lot) => matchLot(lot, requirement).eligible)
     .map((lot) => ({ id: lot.id, tonnes: lot.tonnes, storageAgeDays: lot.storedDays, moisturePct: lot.moisturePct, storage: lot.storage })) : [],
     rainMmNext72h: rainMm, truckCapacityTonnes: cap }), [lots, requirement, cap, rainMm]);
   const download = () => {
-    const url = URL.createObjectURL(new Blob([planToCsv(plan)], { type: "text/csv" }));
+    const url = URL.createObjectURL(new Blob([planToCsv(plan, lotNames)], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = "collection-plan.csv"; a.click(); URL.revokeObjectURL(url);
   };
   return (
@@ -41,7 +42,7 @@ function Planner() {
       <ol className="space-y-3">{plan.map((p, i) => (
         <li key={p.id} className="rounded-xl border bg-card p-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <h2 className="font-medium">{i + 1}. {short(p.id)}</h2>
+            <h2 className="font-medium">{i + 1}. {lotNames[p.id] ?? "Crop residue"}</h2>
             <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground">Urgency {p.score}/100</span>
           </div>
           <p className="mt-1 text-sm">Collect <b>{p.allocatedTonnes} t</b> · remaining {p.remainingTonnes} t</p>

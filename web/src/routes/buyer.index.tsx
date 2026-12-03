@@ -5,7 +5,7 @@ import { PageHead, Pill, StatRow } from "@/components/app/AppShell";
 import { MakeOffer } from "@/components/app/MakeOffer";
 import { useRequirement } from "@/components/app/RequirementPicker";
 import { post } from "@/lib/stubbleswap/api";
-import { short, useStore } from "@/lib/stubbleswap/store";
+import { useStore } from "@/lib/stubbleswap/store";
 import { formatTime, type Signal as LiveSignal } from "@/lib/stubbleswap/live";
 import { cap, matchLot } from "@/lib/stubbleswap/market";
 import { meta } from "@/lib/stubbleswap/meta";
@@ -55,7 +55,7 @@ function Priority() {
         <li key={lot.id} className="rise overflow-hidden rounded-2xl border bg-card transition hover:shadow-lg" style={{ animationDelay: `${i * 70}ms` }}>
           <div className="p-6">
             <Pill tone={urgency(lot, signal) <= 3 ? "fire" : "muted"}>{urgency(lot, signal) <= 3 ? "Collect soon" : "Matching supply"}</Pill>
-            <h2 className="mt-2 text-xl">{cap(lot.crop)} residue · {lot.tonnes} t <span className="text-base text-muted-foreground">· {lot.village} · {short(lot.id)}</span></h2>
+            <h2 className="mt-2 text-xl">{lot.label}</h2>
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <Signal icon={Clock} title="Collection timing" items={[
                 ...(lot.clearanceDeadlineDays != null ? [`Field clearance due in ${Math.max(0, lot.clearanceDeadlineDays)} days`] : []),

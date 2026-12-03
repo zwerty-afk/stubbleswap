@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { PageHead, Pill } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { useRequirement } from "@/components/app/RequirementPicker";
-import { actions, hasActiveOffer, short, useStore, type SavedRequirement } from "@/lib/stubbleswap/store";
-import { inr, matchLot, poolRates, suggestLoad, type Lot } from "@/lib/stubbleswap/market";
+import { actions, hasActiveOffer, short, useStore, type NamedLot, type SavedRequirement } from "@/lib/stubbleswap/store";
+import { inr, matchLot, poolRates, suggestLoad } from "@/lib/stubbleswap/market";
 import { meta } from "@/lib/stubbleswap/meta";
 
 export const Route = createFileRoute("/buyer/pools")({ head: () => meta("Pooled purchases", "Group small compatible lots into one bulk purchase."), component: Pools });
@@ -27,7 +27,7 @@ function Pools() {
         <ul className="mt-4 divide-y">{pool.offers.map((offer) => {
           const round = offer.rounds.at(-1);
           return <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={offer.id}>
-            <span>Lot {short(offer.lotId)} · {inr(round?.pricePerTonne ?? 0)}/t</span>
+            <span>{offer.lotName} · {inr(round?.pricePerTonne ?? 0)}/t</span>
             <Pill tone={offer.status === "accepted" ? "ok" : offer.status === "declined" ? "fire" : "muted"}>{offer.status}</Pill>
           </li>;
         })}</ul>
@@ -37,7 +37,7 @@ function Pools() {
   </>;
 }
 
-function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lots: Lot[] }) {
+function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lots: NamedLot[] }) {
   const t = useTranslate();
   const offers = useStore((state) => state.offers);
   const candidates = useMemo(() => {
@@ -67,7 +67,7 @@ function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lot
     {!candidates.length && <p className="mt-4 text-sm text-muted-foreground">No eligible small lots for this requirement.</p>}
     <ul className="mt-3 divide-y">{candidates.map((lot) => <li key={lot.id}><label className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
       <input type="checkbox" checked={picked.includes(lot.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, lot.id] : picked.filter((id) => id !== lot.id))} />
-      <span className="font-medium">{short(lot.id)}</span><span className="flex-1">{lot.village}</span><span>{lot.tonnes} t · {lot.moisturePct}% moisture</span>
+      <span className="min-w-0 flex-1 font-medium">{lot.label}</span><span>{lot.moisturePct}% moisture</span>
     </label></li>)}</ul>
     <div className="mt-4 flex flex-wrap items-end gap-4 border-t pt-4">
       <div><p className="text-sm text-muted-foreground">Pool total</p><p className="text-2xl">{total} t <span className="text-sm text-muted-foreground">/ {limit || 0} t capacity</span></p></div>
@@ -75,7 +75,7 @@ function PoolBuilder({ requirement, lots }: { requirement: SavedRequirement; lot
     </div>
     <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={byDryWeight} onChange={(e) => setByDryWeight(e.target.checked)} /> Split by dry weight</label>
     <p className="mt-1 text-xs text-muted-foreground">A farmer’s share is based on the tonnes of residue left after estimated water weight.</p>
-    {rates.length > 0 && <ul className="mt-3 space-y-1 text-sm">{rates.map(({ lot, price: rate }) => <li key={lot.id}>{short(lot.id)} · {inr(rate)}/t · {inr(Math.round(lot.tonnes * rate * 100) / 100)} to farmer</li>)}</ul>}
+    {rates.length > 0 && <ul className="mt-3 space-y-1 text-sm">{rates.map(({ lot, price: rate }) => <li key={lot.id}>{lot.label} · {inr(rate)}/t · {inr(Math.round(lot.tonnes * rate * 100) / 100)} to farmer</li>)}</ul>}
     <Button className="mt-4" disabled={busy || selected.length < 2 || total > limit || !Number.isFinite(limit) || rates.some(({ price: rate }) => !(rate > 0 && rate <= 1000000))} onClick={async () => {
       setBusy(true);
       if (await actions.proposePool(rates.map(({ lot, price: rate }) => ({ listing_id: lot.id, price: rate })),requirement)) setPicked([]);

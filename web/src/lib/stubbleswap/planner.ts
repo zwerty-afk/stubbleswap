@@ -52,7 +52,13 @@ export function planCollection(input: PlannerInput): PlannedLot[] {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-export function planToCsv(plan: PlannedLot[]): string {
-  const rows = plan.map((p, i) => [i + 1, p.id, p.score, p.allocatedTonnes, p.remainingTonnes, `"${p.reasons.join("; ")}"`].join(","));
-  return ["rank,lot,score,allocated_t,remaining_t,reasons", ...rows].join("\n");
+export function planToCsv(plan: PlannedLot[], names?: Readonly<Record<string, string>>): string {
+  const csvText = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+  const rows = plan.map((p, i) => [
+    i + 1, names ? csvText(names[p.id] ?? "Crop residue") : p.id,
+    p.score, p.allocatedTonnes, p.remainingTonnes, csvText(p.reasons.join("; ")),
+    ...(names ? [p.id] : []),
+  ].join(","));
+  const header = "rank,lot,score,allocated_t,remaining_t,reasons" + (names ? ",reference" : "");
+  return [header, ...rows].join("\n");
 }

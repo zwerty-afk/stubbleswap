@@ -28,8 +28,8 @@ function Supply() {
       {!shown.length && <p className="rounded-lg border border-dashed p-5 text-muted-foreground">No matching lots are available.</p>}
       <div className="grid gap-4 md:grid-cols-2">{shown.map((m) => (
         <article key={m.lot.id} className={`rounded-lg border bg-card p-5 ${m.eligible ? "" : "opacity-70"}`}>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><h2 className="truncate text-xl">{m.lot.id} · {m.lot.village}</h2>{m.eligible ? <Pill tone="ok">Match</Pill> : <Pill>Not eligible</Pill>}</div>
-          <p className="text-sm text-muted-foreground">{m.lot.farmer} · {m.lot.tonnes} t · {m.lot.storage} storage</p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><h2 className="wrap-break-word text-xl">{m.lot.label}</h2>{m.eligible ? <Pill tone="ok">Match</Pill> : <Pill>Not eligible</Pill>}</div>
+          <p className="text-sm text-muted-foreground">{m.lot.farmer} · {m.lot.storage} storage</p>
           <p className="mt-3 text-xs font-medium tracking-wider text-muted-foreground uppercase">Why this matches</p>
           <ul className="mt-1 space-y-1 text-sm">{m.reasons.map((r) => <li key={r} className="flex gap-1.5"><Check className="mt-0.5 size-4 shrink-0 text-ok-foreground" />{r}</li>)}
             {m.gaps.map((r) => <li key={r} className="flex gap-1.5"><X className="mt-0.5 size-4 shrink-0 text-destructive" />{r}</li>)}</ul>

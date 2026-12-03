@@ -60,7 +60,9 @@ async function withMember<T>(member:Member,run:(tx:Transaction)=>Promise<T>,writ
 
 async function hostedWorkspace(member:Member){
   const saved=await getHostedDemo(member);
-  if(saved.snapshot.workspace)return saved.snapshot.workspace;
+  const workspace=saved.snapshot.workspace;
+  const needsLotDetails=member.role==="buyer"||member.role==="logistics";
+  if(workspace&&(!needsLotDetails||workspace.records.lot_details))return workspace;
   // Older snapshots get the same fast read path after their first request.
   return withMember(member,tx=>queryDemoWorkspace(tx,member),true);
 }

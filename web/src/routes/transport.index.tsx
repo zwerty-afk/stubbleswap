@@ -6,7 +6,7 @@ import { PageHead } from "@/components/app/AppShell";
 import { Field, SelectField } from "@/components/app/Field";
 import { Timeline } from "@/components/app/Timeline";
 import { Button } from "@/components/ui/button";
-import { mutate, short, useStore } from "@/lib/stubbleswap/store";
+import { mutate, useStore } from "@/lib/stubbleswap/store";
 import { nextPickupStep } from "@/lib/stubbleswap/market";
 import { meta } from "@/lib/stubbleswap/meta";
 
@@ -31,7 +31,7 @@ function Mine() {
       const next = nextPickupStep(p.step);
       const vehicleId = selected[p.id] ?? vehicles[0]?.id ?? "";
       return <article key={p.id} className="rounded-lg border bg-card p-6">
-        <h2 className="text-xl">Pickup {short(p.id)}</h2><p className="mb-5 text-sm text-muted-foreground">Agreement {short(p.agreementRef)} · {p.date}</p>
+        <h2 className="text-xl">Pickup · {p.lotName}</h2><p className="mb-5 text-sm text-muted-foreground">{p.date}</p>
         <Timeline step={p.step} />
         {next && next !== "assigned" && <div className="mt-5 flex flex-wrap items-end gap-3">
           {next === "confirmed" && <SelectField label="Vehicle" value={vehicleId} onChange={(e) => setSelected({ ...selected, [p.id]: e.target.value })}>

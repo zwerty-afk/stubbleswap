@@ -21,10 +21,10 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
   return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10;
 }
 
-export interface Match { lot: Lot; requirement: Requirement; distanceKm: number; reasons: string[]; gaps: string[]; eligible: boolean; }
+export interface Match<T extends Lot = Lot> { lot: T; requirement: Requirement; distanceKm: number; reasons: string[]; gaps: string[]; eligible: boolean; }
 
 /** Crop must match; within radius; moisture known and under the limit. Small lots are poolable, not ineligible. */
-export function matchLot(lot: Lot, req: Requirement): Match {
+export function matchLot<T extends Lot>(lot: T, req: Requirement): Match<T> {
   const d = distanceKm(lot, req);
   const reasons: string[] = [], gaps: string[] = [];
   const cropOk = lot.crop === req.crop;
@@ -128,7 +128,7 @@ export function suggestLoad(lots: Lot[], limit: number, radiusKm = 15): string[]
   return best.map(({ id }) => id);
 }
 
-export function poolRates(lots: Lot[], budgetPerTonne: number, byDryWeight: boolean) {
+export function poolRates<T extends Lot>(lots: T[], budgetPerTonne: number, byDryWeight: boolean) {
   const gross = lots.reduce((total, lot) => total + lot.tonnes, 0);
   const dryFraction = (lot: Lot) => 1 - (lot.moisturePct ?? 0) / 100;
   const dry = lots.reduce((total, lot) => total + lot.tonnes * dryFraction(lot), 0);

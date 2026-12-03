@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MapPin, Wheat, Scale, Droplets, CalendarClock, Ruler } from "lucide-react";
 import { PageHead, Pill } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
-import { actions, crops, mutate, short, today, useStore } from "@/lib/stubbleswap/store";
+import { actions, crops, mutate, today, useStore } from "@/lib/stubbleswap/store";
 import { cap, type Crop } from "@/lib/stubbleswap/market";
 import { meta } from "@/lib/stubbleswap/meta";
 import { useTranslate } from "@/lib/stubbleswap/locale";
@@ -95,8 +95,8 @@ function Listings() {
       </div>
       <h2 className="mt-10 mb-3 text-xl">{t("My listings")}</h2>
       <div className="overflow-x-auto rounded-2xl border bg-card"><table className="w-full text-sm">
-        <thead className="bg-muted text-left text-muted-foreground"><tr>{["Lot", "Crop", "Quantity", "Moisture", "Storage", "Clear by", "Status"].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{t(h)}</th>)}</tr></thead>
-        <tbody>{lots.map((l) => <tr key={l.id} className="border-t"><td className="px-4 py-3 font-medium">{short(l.id)}</td><td className="px-4 py-3">{cap(l.crop)}</td><td className="px-4 py-3">{l.tonnes} t</td>
+        <thead className="bg-muted text-left text-muted-foreground"><tr>{["Lot", "Moisture", "Storage", "Clear by", "Status"].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{t(h)}</th>)}</tr></thead>
+        <tbody>{lots.map((l) => <tr key={l.id} className="border-t"><td className="px-4 py-3 font-medium">{l.label}</td>
           <td className="px-4 py-3">{l.moisturePct != null ? `${l.moisturePct}%` : <Pill tone="warn">Missing</Pill>}</td><td className="px-4 py-3">{l.storage === "open" ? <Pill tone="warn">Open</Pill> : cap(l.storage)}</td>
           <td className="px-4 py-3">{l.clearanceDeadlineDays != null ? `${l.clearanceDeadlineDays} days` : "—"}</td><td className="px-4 py-3"><Pill tone="ok">{l.state === "open" ? "Published" : cap(l.state ?? "")}</Pill></td></tr>)}</tbody>
       </table>{!lots.length && <p className="m-4 text-sm text-muted-foreground">Your published lots will appear here.</p>}</div>

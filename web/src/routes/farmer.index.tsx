@@ -3,7 +3,7 @@ import { ArrowRight, AlertTriangle, Handshake, Wheat, Truck, IndianRupee } from 
 import { PageHead, Pill, StatRow } from "@/components/app/AppShell";
 import { LocalWeather } from "@/components/app/LocalWeather";
 import { Timeline } from "@/components/app/Timeline";
-import { short, useStore } from "@/lib/stubbleswap/store";
+import { useStore } from "@/lib/stubbleswap/store";
 import { cap, inr } from "@/lib/stubbleswap/market";
 import { useFeed, type Clock } from "@/lib/stubbleswap/live";
 import { useTranslate } from "@/lib/stubbleswap/locale";
@@ -38,7 +38,7 @@ function Today() {
           <h2 className="text-xl">{t("Offers waiting on you")}</h2>
           {offers.map((o) => { const r = o.rounds[o.rounds.length - 1]!; return (
             <article key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg border bg-card p-5">
-              <div className="min-w-0"><p className="text-sm text-muted-foreground">{o.buyer} · {short(o.lotId)} · expires in {o.expiresInDays} day{o.expiresInDays === 1 ? "" : "s"}</p>
+              <div className="min-w-0"><p className="text-sm text-muted-foreground">{o.buyer} · {o.lotName} · expires in {o.expiresInDays} day{o.expiresInDays === 1 ? "" : "s"}</p>
                 <p className="mt-1 text-3xl">{inr(r.pricePerTonne)}<span className="text-base text-muted-foreground"> /t × {r.tonnes} t</span></p>
                 <p className="text-sm">{o.status === "countered" ? `You countered — waiting for ${o.buyer}` : `About ${inr(r.pricePerTonne * r.tonnes)} before collection costs`}</p></div>
               <Link to="/farmer/offers" className="flex items-center gap-1 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">Respond <ArrowRight className="size-4" /></Link>
@@ -47,7 +47,7 @@ function Today() {
           <h2 className="pt-4 text-xl">{t("Lots to check")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">{attention.map((l) => (
             <article key={l.id} className="rounded-lg border bg-card p-4">
-              <p className="flex items-center gap-2 font-medium"><AlertTriangle className="size-4 text-primary" /> {short(l.id)} · {cap(l.crop)} · {l.tonnes} t</p>
+              <p className="flex items-center gap-2 font-medium"><AlertTriangle className="size-4 text-primary" /> {l.label}</p>
               <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                 {clocks?.[l.id] && <>
                   <li>Estimated sell-by date {clocks[l.id].deadline} · {clocks[l.id].lossPercent.toFixed(1)}% quality loss</li>
@@ -61,7 +61,7 @@ function Today() {
               </ul></article>))}</div>
           <h2 className="pt-4 text-xl">{t("Pickups")}</h2>
           {pickups.length === 0 && <p className="rounded-lg border border-dashed p-5 text-muted-foreground">No pickups in progress.</p>}
-          {pickups.map((p) => <article key={p.id} className="rounded-lg border bg-card p-5"><p className="mb-4 text-sm"><b>{short(p.lotId)}</b> · {p.transporter ?? "Transporter not assigned yet"} · {p.date}</p><Timeline step={p.step} /></article>)}
+          {pickups.map((p) => <article key={p.id} className="rounded-lg border bg-card p-5"><p className="mb-4 text-sm"><b>{p.lotName}</b> · {p.transporter ?? "Transporter not assigned yet"} · {p.date}</p><Timeline step={p.step} /></article>)}
         </section>
         <aside className="space-y-4">
           <LocalWeather field={field} />

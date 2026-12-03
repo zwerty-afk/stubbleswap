@@ -77,8 +77,8 @@ export function NotificationCenter({ role }: { role: AppRole }) {
         : category === "agreement" ? "Sale agreement accepted"
         : category === "certificate" ? status === "revoked" ? "Certificate revoked" : "Clean Field Certificate issued"
         : pickupTitles[status] ?? "Pickup updated";
-      const detail = lastQuote ? `${inr(lastQuote.pricePerTonne)}/t · ${lastQuote.tonnes} t` :
-        pickup ? `${pickup.date} · ${pickup.vehicle ?? pickup.transporter ?? "Transport details pending"}` :
+      const detail = lastQuote ? `${offer?.lotName ?? "Crop residue"} · ${inr(lastQuote.pricePerTonne)}/t` :
+        pickup ? `${pickup.lotName} · ${pickup.date}` :
         certificate ? certificate.village : `Reference ${short(subject)}`;
       const destination = role === "transporter" ? "/transport"
         : role === "buyer" ? "/buyer/pickups"

@@ -78,8 +78,8 @@ function Needs() {
       <div className="grid gap-4 md:grid-cols-2">{results.map(({ m, score }) => (
         <article key={m.lot.id} className="rounded-2xl border bg-card p-5">
           <div className="flex items-center gap-4"><ScoreRing score={score} />
-            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate text-lg">{m.lot.village}</h3>{m.eligible ? <Pill tone="ok">Meets your needs</Pill> : <Pill tone="warn">Partial fit</Pill>}</div>
-              <p className="text-sm text-muted-foreground">{m.lot.farmer} · {m.lot.tonnes} t · {m.lot.storage} storage · {m.lot.id}</p></div></div>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="wrap-break-word text-lg">{m.lot.label}</h3>{m.eligible ? <Pill tone="ok">Meets your needs</Pill> : <Pill tone="warn">Partial fit</Pill>}</div>
+              <p className="text-sm text-muted-foreground">{m.lot.farmer} · {m.lot.storage} storage</p></div></div>
           <ul className="mt-3 space-y-1 text-sm">{m.reasons.map((r) => <li key={r} className="flex gap-1.5"><Check className="mt-0.5 size-4 shrink-0 text-ok-foreground" />{r}</li>)}
             {m.gaps.map((r) => <li key={r} className="flex gap-1.5"><X className="mt-0.5 size-4 shrink-0 text-destructive" />{r}</li>)}</ul>
         </article>))}</div>

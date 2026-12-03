@@ -12,6 +12,9 @@ export async function queryDemoWorkspace(tx:Transaction,member:WorkspaceData["me
       const order=table==="certificates"?"issued_at":"created_at";
       records[table]=(await tx.query<Row>(`SELECT ${columns} FROM public.${table} ${filter} ORDER BY ${order} DESC LIMIT 200`,buyerOwnsRequirement?[member.id]:[])).rows;
     }
+    if(member.role==="buyer"||member.role==="logistics"){
+      records.lot_details=(await tx.query<Row>("SELECT * FROM public.workspace_lot_details()")).rows;
+    }
     if(member.role==="buyer"){
       records.supply=(await tx.query<Row>("SELECT * FROM public.dispatch_lots()")).rows;
       records.providers=(await tx.query<Row>("SELECT * FROM public.logistics_directory()")).rows;

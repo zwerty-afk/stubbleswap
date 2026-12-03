@@ -15,7 +15,8 @@ export async function profile(client: SupabaseClient, id: string) {
 export async function workspace(client: SupabaseClient, id:string): Promise<WorkspaceData> {
   const member = await profile(client,id);
   const tables = collectionsByRole[member.role];
-  const entries = await Promise.all(tables.map(async (table):Promise<[string,Row[]]> => {
+  const details = (member.role==="buyer"||member.role==="logistics") ? client.rpc("workspace_lot_details") : null;
+  const [entries, lotDetails] = await Promise.all([Promise.all(tables.map(async (table):Promise<[string,Row[]]> => {
     let query = table==="fields"
       ? client.from("fields").select("id,owner,name,place,crop,acres,harvest_date,lat,lon,created_at")
       : client.from(table).select("*");
@@ -25,7 +26,11 @@ export async function workspace(client: SupabaseClient, id:string): Promise<Work
     const {data,error} = await query.order(orderColumn,{ascending:false}).limit(200);
     if (error) throw new ProviderError("Workspace records could not be loaded.",502);
     return [table,(data ?? []) as unknown as Row[]];
-  }));
+  })), details]);
+  if (lotDetails) {
+    if (lotDetails.error) throw new ProviderError("Lot details could not be loaded.",502);
+    entries.push(["lot_details",(lotDetails.data ?? []) as Row[]]);
+  }
   if (member.role==="buyer") {
     const [supply,providers] = await Promise.all([client.rpc("dispatch_lots"),client.rpc("logistics_directory")]);
     if (supply.error || providers.error) throw new ProviderError("The marketplace could not be loaded.",502);

@@ -1,4 +1,4 @@
-export type VoiceForm = "list" | "fields" | "requirements";
+export type VoiceForm = "list" | "fields" | "requirements" | "signup";
 
 export interface PhotoGrade {
   grade: "good" | "fair" | "poor";

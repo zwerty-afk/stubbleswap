@@ -3,7 +3,53 @@ import { request } from "./api";
 import type { VoiceLanguage } from "../../../../lib/sarvam-languages";
 
 type State = "idle" | "requesting" | "recording" | "working";
-type Recording = { recorder: MediaRecorder; stream: MediaStream; timer: number };
+type Recording = { recorder: MediaRecorder; stream: MediaStream; stopMonitoring: () => void };
+
+function detectSpeechPause(stream: MediaStream, onPause: () => void) {
+  let context: AudioContext | undefined;
+  try {
+    const audio = new AudioContext();
+    context = audio;
+    const input = audio.createMediaStreamSource(stream);
+    const analyser = audio.createAnalyser();
+    const muted = audio.createGain();
+    muted.gain.value = 0;
+    input.connect(analyser);
+    analyser.connect(muted);
+    muted.connect(audio.destination);
+    void audio.resume().catch(() => undefined);
+
+    const samples = new Float32Array(analyser.fftSize);
+    let quietLevel = 0.003;
+    let speechFrames = 0;
+    let lastSpeech: number | null = null;
+    const monitor = window.setInterval(() => {
+      if (audio.state !== "running") return;
+      analyser.getFloatTimeDomainData(samples);
+      let energy = 0;
+      for (const value of samples) energy += value * value;
+      const volume = Math.sqrt(energy / samples.length);
+      const now = performance.now();
+
+      if (volume >= Math.max(0.009, quietLevel * 3)) {
+        speechFrames += 1;
+        if (speechFrames >= 2 || lastSpeech !== null) lastSpeech = now;
+      } else {
+        speechFrames = 0;
+        quietLevel = quietLevel * 0.96 + volume * 0.04;
+        if (lastSpeech !== null && now - lastSpeech >= 1900) onPause();
+      }
+    }, 70);
+
+    return () => {
+      clearInterval(monitor);
+      void audio.close().catch(() => undefined);
+    };
+  } catch {
+    void context?.close().catch(() => undefined);
+    return () => undefined;
+  }
+}
 
 async function pcmVoiceFile(recorded: File) {
   // A PCM WAV gives the provider the same audio format across browser recorders.
@@ -56,7 +102,7 @@ export function useVoiceRecording(onAudio: (file: File, signal: AbortSignal) => 
       const current = recording.current;
       recording.current = null;
       if (current) {
-        clearTimeout(current.timer);
+        current.stopMonitoring();
         current.recorder.onstop = null;
         if (current.recorder.state !== "inactive") current.recorder.stop();
         current.stream.getTracks().forEach((track) => track.stop());
@@ -81,7 +127,7 @@ export function useVoiceRecording(onAudio: (file: File, signal: AbortSignal) => 
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
       recorder.onstop = async () => {
-        if (recording.current) clearTimeout(recording.current.timer);
+        recording.current?.stopMonitoring();
         recording.current = null;
         input.getTracks().forEach((track) => track.stop());
         if (!mounted.current) return;
@@ -103,8 +149,13 @@ export function useVoiceRecording(onAudio: (file: File, signal: AbortSignal) => 
         }
       };
       recorder.start();
-      const timer = window.setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 25000);
-      recording.current = { recorder, stream: input, timer };
+      const stop = () => { if (recorder.state === "recording") recorder.stop(); };
+      const stopDetector = detectSpeechPause(input, stop);
+      const timeout = window.setTimeout(stop, 25000);
+      recording.current = {
+        recorder, stream: input,
+        stopMonitoring: () => { clearTimeout(timeout); stopDetector(); },
+      };
       setState("recording");
     } catch {
       stream?.getTracks().forEach((track) => track.stop());
@@ -117,5 +168,5 @@ export function useVoiceRecording(onAudio: (file: File, signal: AbortSignal) => 
 export function sendRecording(file: File, language: VoiceLanguage, action: string, signal: AbortSignal) {
   const body = new FormData();
   body.set("audio", file); body.set("language", language); body.set("action", action);
-  return request<{ transcript: string; fields?: Record<string, unknown> }>("/api/voice-fill", { method: "POST", body, signal });
+  return request<{ transcript?: string; fields?: Record<string, unknown> }>("/api/voice-fill", { method: "POST", body, signal });
 }

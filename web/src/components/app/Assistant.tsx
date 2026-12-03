@@ -1,6 +1,6 @@
 import { useTranslate } from "@/lib/stubbleswap/locale";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, LoaderCircle, Mic, Square, Volume2, X } from "lucide-react";
+import { ArrowUp, ChevronDown, LoaderCircle, Mic, Square, Volume2, X } from "lucide-react";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import { Shimmer } from "@/components/ai-elements/shimmer";
@@ -34,16 +34,16 @@ export function Assistant({ role, locale, onClose }: { role: AppRole; locale: Lo
   const audioRequest = useRef<AbortController | null>(null);
   const { state: recordState, error: recordError, toggle } = useVoiceRecording(async (file, signal) => {
     const result = await sendRecording(file, language, "assistant", signal);
-    setText(result.transcript.slice(0, 1000));
+    if (!signal.aborted && result.transcript) void send(result.transcript.slice(0, 1000), true);
   });
 
   useEffect(() => setLanguage(locale), [locale]);
   useEffect(() => () => { answerRequest.current?.abort(); audioRequest.current?.abort(); }, []);
   useEffect(() => () => { if (audio?.url) URL.revokeObjectURL(audio.url); }, [audio?.url]);
 
-  async function send(question: string) {
+  async function send(question: string, spoken = false) {
     const content = question.trim();
-    if (content.length < 2 || pending || recordState !== "idle") return;
+    if (content.length < 2 || pending || (!spoken && recordState !== "idle")) return;
     const controller = new AbortController();
     answerRequest.current = controller;
     setMessages([...messages, { id: crypto.randomUUID(), role: "user", content, language }]);
@@ -89,10 +89,13 @@ export function Assistant({ role, locale, onClose }: { role: AppRole; locale: Lo
       <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b px-3 py-2.5">
         <SaathiMark className="size-8" />
         <div className="min-w-0"><p className="truncate text-sm font-semibold leading-tight">Saathi</p>
-          <select aria-label="Saathi language" value={language} onChange={(e) => setLanguage(e.target.value as VoiceLanguage)} disabled={recordState !== "idle"}
-            className="max-w-full bg-card text-xs text-muted-foreground">
-            {Object.entries(voiceLanguages).map(([code, item]) => <option key={code} value={code}>{item.label}</option>)}
-          </select>
+          <span className="relative inline-flex max-w-full items-center">
+            <select aria-label="Saathi language" value={language} onChange={(e) => setLanguage(e.target.value as VoiceLanguage)} disabled={recordState !== "idle"}
+              className="min-h-7 max-w-full appearance-none bg-card pr-5 text-xs text-muted-foreground">
+              {Object.entries(voiceLanguages).map(([code, item]) => <option key={code} value={code}>{item.label}</option>)}
+            </select>
+            <ChevronDown aria-hidden className="pointer-events-none absolute right-0.5 size-3 text-muted-foreground" />
+          </span>
         </div>
         <div className="flex items-center gap-1">
           {messages.length > 0 && <button type="button" onClick={() => {
@@ -129,7 +132,7 @@ export function Assistant({ role, locale, onClose }: { role: AppRole; locale: Lo
       <div className="space-y-2 p-3 pt-2">
         {messages.length === 0 && <Suggestions>{localizedSuggestions.map((item) => <Suggestion key={item} suggestion={item} onClick={(value) => void send(value)} className="text-xs" />)}</Suggestions>}
         {recordError && <p role="status" className="text-xs text-destructive">{recordError}</p>}
-        {recordState !== "idle" && <p role="status" className="text-xs text-muted-foreground">{recordState === "recording" ? "Listening. Tap stop when you’re done." : recordState === "working" ? "Transcribing your question…" : "Opening microphone…"}</p>}
+        {recordState !== "idle" && <p role="status" className="text-xs text-muted-foreground">{recordState === "recording" ? "Listening. Pause to send your question." : recordState === "working" ? "Transcribing your question…" : "Opening microphone…"}</p>}
         <form onSubmit={(event) => { event.preventDefault(); void send(text); }} className="flex items-end gap-1 rounded-2xl bg-muted/70 p-1.5 pl-3 focus-within:bg-muted">
           <textarea rows={1} maxLength={1000} value={text} onChange={(event) => setText(event.target.value)}
             aria-label="Ask a question" placeholder={placeholder[language as keyof typeof placeholder] ?? placeholder.en}

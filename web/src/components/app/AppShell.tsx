@@ -1,6 +1,6 @@
 import { Link, Outlet, type LinkProps } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { LogOut, Bell } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 import { NotificationCenter } from "./NotificationCenter";
 import { SaathiMark } from "./SaathiMark";
@@ -19,14 +19,12 @@ export interface NavItem { to: NonNullable<LinkProps["to"]>; label: string; icon
 /** Farmers and transporters get a simple top bar with big tabs; buyers get a sidebar workspace. */
 export function AppShell({ role, nav, layout }: { role: AppRole; nav: NavItem[]; layout: "tabs" | "sidebar" }) {
   const [open, setOpen] = useState(() => new URLSearchParams(location.search).get("assistant") === "1");
-  const [alerts, setAlerts] = useState(false);
   const [status, setStatus] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const locale = useLocale();
   const t = useTranslate();
   const member = useStore((s) => s.member);
   const demo = useStore((s) => s.demo);
-  const notifications = useStore((s) => s.notifications);
   const roleMatches = member?.role === (role === "transporter" ? "logistics" : role);
   const load = async () => {
     setStatus("");
@@ -68,17 +66,15 @@ export function AppShell({ role, nav, layout }: { role: AppRole; nav: NavItem[];
   const userMenu = (
     <div className="flex items-center gap-2 sm:gap-3">
       <Language />
-      <button type="button" aria-label="Notifications" aria-expanded={alerts} onClick={() => setAlerts(!alerts)} className="relative grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
-        <Bell className="size-4" />{notifications.some((event) => !event.seen_at) && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
-      </button>
-      <div className="hidden items-center gap-2 min-[380px]:flex"><span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{initials}</span>
+      <NotificationCenter role={role} />
+      <div className="hidden items-center gap-2 min-[450px]:flex"><span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{initials}</span>
         <span className="hidden text-sm font-medium lg:block">{user}</span></div>
       <button type="button" onClick={() => void signOut()} aria-label="Sign out" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><LogOut className="size-4" /></button>
     </div>
   );
   const body = <div key={role} className="rise mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
     {demo && <p className="mb-4 rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">Demo workspace · <span className="font-medium text-foreground">{member.name}</span> · Sample marketplace records</p>}
-    {alerts && <NotificationCenter role={role} />}<Outlet />
+    <Outlet />
   </div>;
 
   return (
@@ -86,7 +82,7 @@ export function AppShell({ role, nav, layout }: { role: AppRole; nav: NavItem[];
       {layout === "tabs" ? (
         <>
           <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur-md">
-            <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6"><Logo /><div className="ml-auto">{userMenu}</div></div>
+            <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6"><Logo compact /><div className="ml-auto">{userMenu}</div></div>
             <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 sm:px-6">
               {nav.map(({ to, label, icon: Icon }) => (
                 <Link key={to} to={to} activeOptions={{ exact: true }} className="flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-medium text-muted-foreground transition hover:text-foreground"
@@ -110,7 +106,7 @@ export function AppShell({ role, nav, layout }: { role: AppRole; nav: NavItem[];
           </aside>
           <main className="min-w-0">
             <div className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
-              <div className="flex h-16 items-center justify-end gap-4 px-4 sm:px-6"><span className="mr-auto lg:hidden"><Logo /></span>{userMenu}</div>
+              <div className="flex h-16 items-center justify-end gap-4 px-4 sm:px-6"><span className="mr-auto lg:hidden"><Logo compact /></span>{userMenu}</div>
               <nav aria-label="Workspace" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:hidden">
                 {nav.map(({ to, label, icon: Icon }) => (
                   <Link key={to} to={to} activeOptions={{ exact: true }} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground" activeProps={{ className: "!bg-accent !text-accent-foreground font-semibold" }}><Icon className="size-4" /> {t(label)}</Link>

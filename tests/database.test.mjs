@@ -97,6 +97,15 @@ test("PostGIS migrations enforce a private, permission-scoped collection lifecyc
     await pg.exec("reset role; set role anon;");
     assert.equal((await pg.query("select status from certificate_public($1)",[cert])).rows[0].status,"revoked");
     await pg.exec("reset role; create schema demo_meta; create table demo_meta.sample_profiles(id uuid primary key)");
+    await pg.exec("reset role; set role anon");
+    await assert.rejects(pg.query("select reserve_signup_voice($1)",["a".repeat(64)]));
+    await pg.exec("reset role; set role service_role");
+    for(let attempt=0;attempt<6;attempt++){
+      assert.equal((await pg.query("select reserve_signup_voice($1) as allowed",["a".repeat(64)])).rows[0].allowed,true);
+    }
+    assert.equal((await pg.query("select reserve_signup_voice($1) as allowed",["a".repeat(64)])).rows[0].allowed,false);
+    assert.equal((await pg.query("select reserve_signup_voice($1) as allowed",["b".repeat(64)])).rows[0].allowed,true);
+    await pg.exec("reset role");
     await assert.rejects(pg.exec("set role anon; select snapshot from public.demo_snapshots"));
     await pg.exec("reset role");
     const demoMember=randomUUID();

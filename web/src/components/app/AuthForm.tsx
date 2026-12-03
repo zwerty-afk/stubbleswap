@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Wheat, Building2, Truck, Check, Handshake, ShieldCheck, Search, MapPin, PackageCheck, Route as RouteIcon, User, Phone, Lock, Home as HomeIcon } from "lucide-react";
 import { Logo } from "./Logo";
+import { VoiceFill } from "./VoiceFill";
 import { Field } from "./Field";
 import { Language } from "./Language";
 import { useTranslate } from "@/lib/stubbleswap/locale";
@@ -25,7 +26,20 @@ export function AuthForm({ mode, initialRole }: { mode: "signin" | "signup"; ini
   const [practice, setPractice] = useState(false);
   const up = mode === "signup";
   const [v, setV] = useState({ name: "", contact: "", password: "", village: "" });
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  const [spoken, setSpoken] = useState<string[]>([]);
+  const set = (key: keyof typeof v) => (e: { target: { value: string } }) => {
+    const value = e.target.value;
+    setV((previous) => ({ ...previous, [key]: value }));
+    setSpoken((previous) => previous.filter((field) => field !== key));
+  };
+  function fillFromSpeech(fields: Record<string, unknown>) {
+    const patch: Partial<typeof v> = {};
+    if (typeof fields.name === "string") patch.name = fields.name;
+    if (typeof fields.email === "string") patch.contact = fields.email;
+    if (role === "farmer" && typeof fields.village === "string") patch.village = fields.village;
+    setV((previous) => ({ ...previous, ...patch }));
+    setSpoken(Object.keys(patch));
+  }
   const submit = async (demo = false) => {
     setPending(true);
     setMessage("");
@@ -63,11 +77,13 @@ export function AuthForm({ mode, initialRole }: { mode: "signin" | "signup"; ini
                 {role === r.id && <Check className="absolute top-2 right-2 size-4 text-primary" />}
                 <r.icon className="size-5 text-primary" /><p className="mt-2 text-sm font-semibold">{t(r.label)}</p><p className="text-xs text-muted-foreground">{t(r.hint)}</p>
               </button>))}</div></fieldset>
+          {up && <div className="mt-5"><VoiceFill key={role} form="signup" onFields={fillFromSpeech}
+            example={t(role === "farmer" ? "Say your name, email and village. Type your password below." : role === "buyer" ? "Say your company name and email. Type your password below." : "Say your name and email. Type your password below.")} /></div>}
           <div className="mt-5 space-y-4">
-            {up && <Field label={role === "buyer" ? "Company name" : "Full name"} icon={User} required value={v.name} onChange={set("name")} autoComplete={role === "buyer" ? "organization" : "name"} />}
-            <Field label="Email address" icon={Phone} required type="email" value={v.contact} onChange={set("contact")} autoComplete="username" />
+            {up && <Field label={role === "buyer" ? "Company name" : "Full name"} icon={User} required filled={spoken.includes("name")} value={v.name} onChange={set("name")} autoComplete={role === "buyer" ? "organization" : "name"} />}
+            <Field label="Email address" icon={Phone} required filled={spoken.includes("contact")} type="email" value={v.contact} onChange={set("contact")} autoComplete="username" />
             <Field label="Password" icon={Lock} required type="password" value={v.password} onChange={set("password")} autoComplete={up ? "new-password" : "current-password"} />
-            {up && role === "farmer" && <Field label="Village / district" icon={HomeIcon} placeholder="e.g. Rampura, Sangrur" value={v.village} onChange={set("village")} />}
+            {up && role === "farmer" && <Field label="Village / district" icon={HomeIcon} filled={spoken.includes("village")} placeholder="e.g. Rampura, Sangrur" value={v.village} onChange={set("village")} />}
           </div>
           <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={practice} onChange={(event) => setPractice(event.target.checked)} /> {t("Use a practice account")}</label>
           {message && <p role="status" className="mt-4 rounded-xl border bg-muted p-3 text-sm">{message}</p>}
